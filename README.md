@@ -1,0 +1,48 @@
+# Nova
+
+Aplicativo estilo **Notion** para criar páginas com blocos de conteúdo: títulos, listas, tarefas, citações, código e divisores. Funciona offline (PWA), mantém login e sincroniza com PostgreSQL.
+
+## Funções
+
+- **5 tipos de post**, escolhidos na criação: **nota** (blocos de texto), **valor** (um número por dia com gráfico de histórico), **tempo** (cronômetro com sessões), **lista** (checklist com progresso) e **kanban** (colunas com cartões arrastáveis).
+- **Conclusão própria de cada tipo**: nota e valor com botão manual, lista sozinha quando todos os itens são marcados, kanban quando todos os cards estão na coluna que você marcar como conclusão (botão ✓ da coluna) e tempo com o botão **✓ Concluir** (para o cronômetro e marca o post).
+- **Cronômetro livre e regressiva**: alternne entre contador livre e contagem regressiva com presets (5–60 min) ou minutos personalizados; ao zerar, para sozinho e toca um aviso sonoro. Só um cronômetro roda por vez no app.
+- **Agendamento para qualquer tipo**: hoje, dias escolhidos ou repetição, com horário — tudo aparece na **Agenda**, no **Início** e no **Histórico**.
+- **Barra lateral** com árvore de páginas (subpáginas), favoritos, busca e atalhos.
+- **Editor de blocos** com menu de comandos `/`, arrastar-e-soltar, ícone emoji por página, selo de tipo, estado concluído e navegação por teclado (Enter, Backspace, setas).
+- **Busca** global com `Ctrl/⌘+K` por título e conteúdo (blocos, itens de lista e cards de kanban).
+- **Início** com páginas recentes e favoritas; **Lixeira** com restaurar/excluir e remoção automática após 3 dias; **Progresso** com posts, tarefas e sequência de dias.
+- **Tema claro/escuro** e visual inspirado no Notion.
+- **Login**, **planos** (Stripe) e **sincronização** entre dispositivos.
+
+## Estrutura
+
+- `src/app/`: bootstrap, rotas e layout.
+- `src/pages/`: telas (início, editor, lixeira, agenda, progresso, planos, ajustes, login).
+- `src/components/`: barra lateral, blocos, menu `/`, busca, ícones e `tipos/` (views de valor, tempo, lista e kanban).
+- `src/lib/tipos.js`: catálogo dos tipos de post e utilitários (resumo, textos pesquisáveis, totais de tempo).
+- `src/data/`: banco local (Dexie) e operações das páginas.
+- `src/services/` e `src/hooks/`: chamadas HTTP, sincronização, tema e billing.
+- `server/`: API Express (`auth`, `billing`, `sync`).
+
+## Desenvolvimento
+
+```sh
+npm install
+npm run dev
+```
+
+A API usa `server/.env` (`DATABASE_URL`, `JWT_SECRET`, `PORT`). O Vite encaminha `/auth`, `/billing` e `/sync` para a API na porta 3001. A tabela `paginas` é criada automaticamente na primeira operação de sync.
+
+## Produção
+
+```sh
+npm run build
+npm start
+```
+
+O Express serve `dist/` e a API no mesmo domínio. Defina `DATABASE_URL` e `JWT_SECRET` no ambiente.
+
+## Planos
+
+Catálogo em `server/billing/plans.js`: Grátis (20 páginas ativas) e Pro (ilimitado, mensal ou anual). Configure `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PRO_MONTHLY`, `STRIPE_PRICE_PRO_YEARLY` e `APP_URL` em `server/.env` (veja `server/.env.example`). O webhook fica em `/billing/webhook`.
