@@ -43,6 +43,19 @@ npm start
 
 O Express serve `dist/` e a API no mesmo domínio. Defina `DATABASE_URL` e `JWT_SECRET` no ambiente.
 
+## Deploy full-stack na Vercel
+
+Importe o repositório na Vercel usando a raiz do projeto. O build do Vite publica o frontend e `api/[...path].js` encaminha `/auth`, `/billing` e `/sync` para a API Express em funções serverless. O `vercel.json` mantém as rotas do app React funcionando ao recarregar a página.
+
+Configure estas variáveis no projeto Vercel, para os ambientes desejados:
+
+- `DATABASE_URL`: URL de conexão de um PostgreSQL hospedado, preferencialmente a URL com pooler fornecida pelo provedor.
+- `JWT_SECRET`: segredo aleatório com pelo menos 32 caracteres.
+- `APP_URL`: URL pública do deploy, sem barra final, usada nos redirecionamentos de pagamento.
+- `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PRO_MONTHLY` e `STRIPE_PRICE_PRO_YEARLY`: necessários para ativar os pagamentos Pro.
+
+Sem Stripe configurado, login e sincronização continuam disponíveis, mas a compra de planos Pro fica desativada. Para receber atualizações de assinatura, configure no Stripe o webhook `https://SEU-DOMINIO/billing/webhook` para os eventos `checkout.session.completed` e `customer.subscription.created`, `customer.subscription.updated` e `customer.subscription.deleted`. As tabelas são criadas automaticamente pelo backend na primeira utilização.
+
 ## Planos
 
 Catálogo em `server/billing/plans.js`: Grátis (20 páginas ativas) e Pro (ilimitado, mensal ou anual). Configure `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PRO_MONTHLY`, `STRIPE_PRICE_PRO_YEARLY` e `APP_URL` em `server/.env` (veja `server/.env.example`). O webhook fica em `/billing/webhook`.

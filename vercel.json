@@ -1,0 +1,11 @@
+{
+  "rewrites": [
+    { "source": "/auth", "destination": "/api/auth" },
+    { "source": "/auth/:path*", "destination": "/api/auth/:path*" },
+    { "source": "/billing", "destination": "/api/billing" },
+    { "source": "/billing/:path*", "destination": "/api/billing/:path*" },
+    { "source": "/sync", "destination": "/api/sync" },
+    { "source": "/sync/:path*", "destination": "/api/sync/:path*" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

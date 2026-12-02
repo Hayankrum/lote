@@ -1,7 +1,12 @@
 import pg from 'pg'
 import { databaseUrl } from './config.js'
 
-export const pool = new pg.Pool({ connectionString: databaseUrl })
+export const pool = new pg.Pool({
+  connectionString: databaseUrl,
+  max: 5,
+  idleTimeoutMillis: 10_000,
+  connectionTimeoutMillis: 5_000,
+})
 
 let usersMigration
 
