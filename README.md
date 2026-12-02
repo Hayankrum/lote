@@ -45,7 +45,7 @@ O Express serve `dist/` e a API no mesmo domínio. Defina `DATABASE_URL` e `JWT_
 
 ## Deploy full-stack na Vercel
 
-Importe o repositório na Vercel usando a raiz do projeto. O build do Vite publica o frontend e `api/[...path].js` encaminha `/auth`, `/billing` e `/sync` para a API Express em funções serverless. O `vercel.json` mantém as rotas do app React funcionando ao recarregar a página.
+Importe o repositório na Vercel usando a raiz do projeto. O build do Vite publica o frontend e `api/index.js` encaminha `/auth`, `/billing` e `/sync` para a API Express em uma função serverless. O `vercel.json` mantém as rotas do app React funcionando ao recarregar a página.
 
 Configure estas variáveis no projeto Vercel, para os ambientes desejados:
 
