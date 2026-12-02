@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { usarBancoDoUsuario } from '../data/db'
-import { cadastrar, encerrarSessao, entrar, restaurarSessao } from '../services/auth'
+import { cadastrar, encerrarSessao, entrar, obterSessaoLocal, restaurarSessao } from '../services/auth'
 import { CAMINHOS, ROTAS, navegar, useRota } from './routes.jsx'
 import '../styles/style.css'
 
@@ -11,11 +11,22 @@ function App() {
 
   useEffect(() => {
     let ativo = true
-    restaurarSessao()
-      .then(async (sessao) => {
+    const sessaoLocal = obterSessaoLocal()
+    const restauracao = sessaoLocal
+      ? usarBancoDoUsuario(sessaoLocal.usuario.id).then(() => {
+        if (ativo) {
+          setSession(sessaoLocal)
+          setCarregando(false)
+        }
+        return restaurarSessao().then((sessao) => {
+          if (ativo) setSession(sessao)
+        })
+      })
+      : restaurarSessao().then(async (sessao) => {
         if (sessao) await usarBancoDoUsuario(sessao.usuario.id)
         if (ativo) setSession(sessao)
       })
+    restauracao
       .catch((error) => {
         console.error('Não foi possível restaurar a sessão:', error)
         if (ativo) setSession(null)

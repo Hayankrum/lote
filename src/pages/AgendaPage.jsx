@@ -72,6 +72,49 @@ function resumoStatusDia(contagem) {
     .join(' · ')
 }
 
+function QuadroEventos({ eventos, onAbrirPagina }) {
+  const porHora = Array.from({ length: 25 }, () => [])
+  for (const evento of eventos) {
+    const hora = evento.tipo === 'agendado' && !evento.horario ? 24 : new Date(evento.ts).getHours()
+    porHora[hora].push(evento)
+  }
+
+  return (
+    <div className="agenda-quadro">
+      {porHora.map((eventosHora, hora) => eventosHora.length > 0 && (
+        <div className="agenda-hora-linha" key={hora}>
+          <span className="agenda-hora-label">{hora === 24 ? 'Dia todo' : `${String(hora).padStart(2, '0')}:00`}</span>
+          <ul className="agenda-hora-posts">
+            {eventosHora.map((evento) => {
+              const periodo = rotuloPeriodo(evento.pagina)
+              const tipo = tipoDaPagina(evento.pagina)
+              const resumo = resumoPagina(evento.pagina)
+              const status = statusAgendamento(evento.pagina, evento.prazo)
+              return (
+                <li key={`${evento.pagina.id}-${evento.tipo}-${evento.ts}`}>
+                  <button
+                    type="button"
+                    className={`agenda-post is-${status}`}
+                    onClick={() => onAbrirPagina(evento.pagina.id)}
+                  >
+                    <span className="home-icone">{iconeDaPagina(evento.pagina)}</span>
+                    <span className="agenda-item-texto">
+                      <strong>{evento.pagina.titulo || 'Sem título'}</strong>
+                      <small>{[resumo, periodo].filter(Boolean).join(' · ')}</small>
+                    </span>
+                    {tipo !== 'nota' && <span className="agenda-badge">{TIPOS_POST[tipo].rotulo}</span>}
+                    <span className={`agenda-badge is-${status}`}>{ROTULOS_STATUS[status]}</span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export default function AgendaPage({ diaSelecionado, onSelecionarDia, onAbrirPagina }) {
   const paginas = useLiveQuery(() => db.paginas.toArray(), [])
   const [ref, setRef] = useState(() => {
@@ -80,6 +123,7 @@ export default function AgendaPage({ diaSelecionado, onSelecionarDia, onAbrirPag
   })
   const [visaoAnual, setVisaoAnual] = useState(false)
   const [modo, setModo] = useState('mes')
+  const [diaMesSelecionado, setDiaMesSelecionado] = useState(null)
   const [hoje] = useState(() => chaveDia(Date.now()))
   const [diaInicio, setDiaInicio] = useState(inicioSemana)
 
@@ -178,15 +222,28 @@ export default function AgendaPage({ diaSelecionado, onSelecionarDia, onAbrirPag
     [eventos, diaSelecionado]
   )
 
-  const doDiaPorHora = useMemo(() => {
-    const grupos = Array.from({ length: 25 }, () => [])
-    for (const evento of doDia) {
-      const hora = evento.tipo === 'agendado' && !evento.horario ? 24 : new Date(evento.ts).getHours()
-      grupos[hora].push(evento)
+  const diasExibidos = useMemo(() => {
+    if (modo === 'semana') return diasDaSemana
+    if (modo === 'mes' && !diaMesSelecionado) {
+      const total = new Date(ano, mes + 1, 0).getDate()
+      return Array.from({ length: total }, (_, indice) =>
+        `${ano}-${String(mes + 1).padStart(2, '0')}-${String(indice + 1).padStart(2, '0')}`
+      )
     }
-    return grupos
-  }, [doDia])
+    return [modo === 'mes' ? diaMesSelecionado : diaSelecionado]
+  }, [modo, diasDaSemana, diaMesSelecionado, ano, mes, diaSelecionado])
 
+  const eventosPorDia = useMemo(() => {
+    const mapa = new Map(diasExibidos.map((dia) => [dia, []]))
+    for (const evento of eventos) {
+      mapa.get(evento.dia)?.push(evento)
+    }
+    for (const lista of mapa.values()) lista.sort((a, b) => a.ts - b.ts)
+    return mapa
+  }, [eventos, diasExibidos])
+
+  const diasComAgendamentos = diasExibidos.filter((dia) => eventosPorDia.get(dia)?.length)
+  const rotuloPeriodoAgenda = modo === 'semana' ? 'da semana' : 'do mês'
   const celulas = useMemo(() => {
     const lista = []
     const offset = (new Date(ano, mes, 1).getDay() - diaInicio + 7) % 7
@@ -208,6 +265,7 @@ export default function AgendaPage({ diaSelecionado, onSelecionarDia, onAbrirPag
 
   function mudarMes(delta) {
     setRef(new Date(ano, mes + (visaoAnual ? delta * 12 : delta), 1))
+    setDiaMesSelecionado(null)
   }
 
   // ‹ › navegam conforme o período escolhido: dia, semana ou mês.
@@ -232,6 +290,7 @@ export default function AgendaPage({ diaSelecionado, onSelecionarDia, onAbrirPag
     const novaData = new Date(anoAlvo, mesEscolhido, diaAlvo)
     setRef(novaData)
     onSelecionarDia(chaveDia(novaData.getTime()))
+    setDiaMesSelecionado(null)
     setVisaoAnual(false)
   }
 
@@ -290,8 +349,18 @@ export default function AgendaPage({ diaSelecionado, onSelecionarDia, onAbrirPag
                 className={modo === valor ? 'is-ativo' : ''}
                 aria-pressed={modo === valor}
                 onClick={() => {
+                  if (valor === 'mes' && modo === 'mes') {
+                    setDiaMesSelecionado(null)
+                    setVisaoAnual(false)
+                    return
+                  }
                   setModo(valor)
                   setVisaoAnual(false)
+                  if (valor === 'mes') {
+                    const [anoDia, mesDia, numDia] = diaSelecionado.split('-').map(Number)
+                    setRef(new Date(anoDia, mesDia - 1, numDia))
+                    setDiaMesSelecionado(null)
+                  }
                 }}
               >
                 {rotulo}
@@ -408,7 +477,10 @@ export default function AgendaPage({ diaSelecionado, onSelecionarDia, onAbrirPag
                 className={classe}
                 aria-pressed={chave === diaSelecionado}
                 title={[feriado?.nome, feriado?.tipo === 'facultativo' ? 'Ponto facultativo' : null, total ? `${total} ${total === 1 ? 'atividade' : 'atividades'}` : 'Sem atividade', resumoStatusDia(statusDia)].filter(Boolean).join(' · ')}
-                onClick={() => onSelecionarDia(chave)}
+                onClick={() => {
+                  onSelecionarDia(chave)
+                  setDiaMesSelecionado(chave)
+                }}
               >
                 <span className="agenda-dia-numero">{celula.data.getDate()}</span>
                 <LinhaStatus contagem={statusDia} />
@@ -429,7 +501,8 @@ export default function AgendaPage({ diaSelecionado, onSelecionarDia, onAbrirPag
       </section>
       ))}
 
-      <section className="agenda-bloco agenda-dia" aria-label="Agendamentos do dia por horário">
+      {modo === 'dia' || (modo === 'mes' && diaMesSelecionado) ? (
+      <section className="agenda-bloco agenda-dia" aria-label="Agendamentos do dia selecionado por horário">
         <div className="agenda-titulo-linha">
           <div className="agenda-dia-titulo">
             <h2>{rotuloDia}</h2>
@@ -447,40 +520,42 @@ export default function AgendaPage({ diaSelecionado, onSelecionarDia, onAbrirPag
         {doDia.length === 0 ? (
           <p className="empty">Nenhum agendamento neste dia.</p>
         ) : (
-          <div className="agenda-quadro">
-            {doDiaPorHora.map((eventosHora, hora) => eventosHora.length > 0 && (
-              <div className="agenda-hora-linha" key={hora}>
-                <span className="agenda-hora-label">{hora === 24 ? 'Dia todo' : `${String(hora).padStart(2, '0')}:00`}</span>
-                <ul className="agenda-hora-posts">
-                  {eventosHora.map((ev) => {
-                    const periodo = rotuloPeriodo(ev.pagina)
-                    const tipo = tipoDaPagina(ev.pagina)
-                    const resumo = resumoPagina(ev.pagina)
-                    const status = statusAgendamento(ev.pagina, ev.prazo)
-                    return (
-                      <li key={`${ev.pagina.id}-${ev.tipo}-${ev.ts}`}>
-                        <button
-                          type="button"
-                          className={`agenda-post is-${status}`}
-                          onClick={() => onAbrirPagina(ev.pagina.id)}
-                        >
-                          <span className="home-icone">{iconeDaPagina(ev.pagina)}</span>
-                          <span className="agenda-item-texto">
-                            <strong>{ev.pagina.titulo || 'Sem título'}</strong>
-                            <small>{[resumo, periodo].filter(Boolean).join(' · ')}</small>
-                          </span>
-                          {tipo !== 'nota' && <span className="agenda-badge">{TIPOS_POST[tipo].rotulo}</span>}
-                          <span className={`agenda-badge is-${status}`}>{ROTULOS_STATUS[status]}</span>
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </div>
-            ))}
-          </div>
+          <QuadroEventos eventos={doDia} onAbrirPagina={onAbrirPagina} />
         )}
       </section>
+      ) : (
+        <section className="agenda-bloco agenda-dia-lista" aria-label={`Agendamentos ${rotuloPeriodoAgenda}`}>
+          <h2>Agendamentos {rotuloPeriodoAgenda}</h2>
+          {!diasComAgendamentos.length ? (
+            <p className="empty">Nenhum agendamento neste período.</p>
+          ) : diasComAgendamentos.map((dia) => {
+            const eventosDia = eventosPorDia.get(dia)
+            const feriado = feriados.get(dia)
+            return (
+              <section className="agenda-dia-lista-item" key={dia}>
+                <div className="agenda-titulo-linha">
+                  <div className="agenda-dia-titulo">
+                    <h2>{new Date(`${dia}T12:00:00`).toLocaleDateString('pt-BR', {
+                      weekday: 'long',
+                      day: 'numeric',
+                      month: 'long',
+                    })}</h2>
+                    {feriado && (
+                      <span className={`agenda-feriado-legenda is-${feriado.tipo}`}>
+                        {feriado.nome}{feriado.tipo === 'facultativo' ? ' · ponto facultativo' : ''}
+                      </span>
+                    )}
+                  </div>
+                  <span className="count">
+                    {eventosDia.length} {eventosDia.length === 1 ? 'agendamento' : 'agendamentos'}
+                  </span>
+                </div>
+                <QuadroEventos eventos={eventosDia} onAbrirPagina={onAbrirPagina} />
+              </section>
+            )
+          })}
+        </section>
+      )}
     </section>
   )
 }

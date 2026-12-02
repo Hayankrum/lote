@@ -2,7 +2,18 @@ import { obterToken } from './auth'
 import { db } from '../data/db'
 
 const API = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
+const TEMPO_LIMITE_REQUISICAO = 8000
 let rodando = false
+
+async function requisitar(url, opcoes) {
+  const controller = new AbortController()
+  const timeout = window.setTimeout(() => controller.abort(), TEMPO_LIMITE_REQUISICAO)
+  try {
+    return await fetch(url, { ...opcoes, signal: controller.signal })
+  } finally {
+    window.clearTimeout(timeout)
+  }
+}
 
 export async function sincronizar() {
   const token = obterToken()
@@ -58,7 +69,7 @@ async function push() {
     }
   }
 
-  const res = await fetch(`${API}/sync/push`, {
+  const res = await requisitar(`${API}/sync/push`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -87,7 +98,7 @@ async function pull() {
   const meta = await db.meta.get('ultimoSync')
   const desde = meta?.valor ?? 0
 
-  const res = await fetch(`${API}/sync/pull?desde=${desde}`, {
+  const res = await requisitar(`${API}/sync/pull?desde=${desde}`, {
     headers: { Authorization: `Bearer ${obterToken()}` },
   })
   if (res.status === 401) window.dispatchEvent(new Event('auth:expired'))

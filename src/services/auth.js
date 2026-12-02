@@ -14,6 +14,16 @@ function guardarSessao(sessao) {
   localStorage.setItem(SESSION_KEY, JSON.stringify(sessao))
 }
 
+export function obterSessaoLocal() {
+  try {
+    const sessao = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null')
+    return sessao?.token && sessao?.usuario?.id ? sessao : null
+  } catch {
+    encerrarSessao()
+    return null
+  }
+}
+
 export function encerrarSessao() {
   localStorage.removeItem(SESSION_KEY)
 }
@@ -51,14 +61,8 @@ export async function cadastrar(email, senha) {
 }
 
 export async function restaurarSessao() {
-  let sessao
-  try {
-    sessao = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null')
-  } catch {
-    encerrarSessao()
-    return null
-  }
-  if (!sessao?.token || !sessao?.usuario?.id) return null
+  const sessao = obterSessaoLocal()
+  if (!sessao) return null
 
   try {
     const resposta = await fetch(`${API}/auth/me`, {

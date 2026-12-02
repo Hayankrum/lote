@@ -20,7 +20,7 @@ function ordenar(lista) {
   return [...lista].sort((a, b) => a.criadaEm - b.criadaEm)
 }
 
-function ItemArvore({ pagina, nivel, expandidas, alternar, rota, navegar, onNovaPagina, onAviso }) {
+function ItemArvore({ pagina, nivel, expandidas, alternar, rota, navegar, onNovaPagina, onAviso, onFechar }) {
   const filhas = useLiveQuery(() => db.paginas.where('parentId').equals(pagina.id).toArray(), [pagina.id])
   const [menuAberto, setMenuAberto] = useState(false)
   const [posicao, setPosicao] = useState(null)
@@ -73,7 +73,14 @@ function ItemArvore({ pagina, nivel, expandidas, alternar, rota, navegar, onNova
           {temFilhas && <IconeChevron aberto={aberta} />}
         </button>
 
-        <button type="button" className="tree-rotulo" onClick={() => navegar(caminhoPagina(pagina.id))}>
+        <button
+          type="button"
+          className="tree-rotulo"
+          onClick={() => {
+            navegar(caminhoPagina(pagina.id))
+            onFechar?.()
+          }}
+        >
           {(pagina.icone || tipoDaPagina(pagina) !== 'nota') && (
             <span className="tree-icone">{iconeDaPagina(pagina)}</span>
           )}
@@ -130,6 +137,7 @@ function ItemArvore({ pagina, nivel, expandidas, alternar, rota, navegar, onNova
             navegar={navegar}
             onNovaPagina={onNovaPagina}
             onAviso={onAviso}
+            onFechar={onFechar}
           />
         ))}
     </div>
@@ -190,7 +198,10 @@ export default function Sidebar({ rota, navegar, session, onNovaPagina, onBusca,
   return (
     <aside className="sidebar" aria-label="Navegação">
       <div className="sidebar-topo">
-        <button type="button" className="workspace-btn" onClick={() => navegar(CAMINHOS.inicio)}>
+        <button type="button" className="workspace-btn" onClick={() => {
+          navegar(CAMINHOS.inicio)
+          onFechar?.()
+        }}>
           <span className="workspace-logo" aria-hidden="true">N</span>
           <span className="workspace-nome">Nova</span>
         </button>
@@ -263,6 +274,7 @@ export default function Sidebar({ rota, navegar, session, onNovaPagina, onBusca,
                     navegar={navegar}
                     onNovaPagina={onNovaPagina}
                     onAviso={onAviso}
+                    onFechar={onFechar}
                   />
                 ))}
               </div>
@@ -278,7 +290,10 @@ export default function Sidebar({ rota, navegar, session, onNovaPagina, onBusca,
                 key={pagina.id}
                 type="button"
                 className={`tree-item tree-item-direto ${rota === caminhoPagina(pagina.id) ? 'is-ativa' : ''}`}
-                onClick={() => navegar(caminhoPagina(pagina.id))}
+                onClick={() => {
+                  navegar(caminhoPagina(pagina.id))
+                  onFechar?.()
+                }}
               >
                 {(pagina.icone || tipoDaPagina(pagina) !== 'nota') && (
                   <span className="tree-icone">{iconeDaPagina(pagina)}</span>
@@ -309,7 +324,10 @@ export default function Sidebar({ rota, navegar, session, onNovaPagina, onBusca,
           </button>
         ))}
 
-        <button type="button" className="conta-linha" onClick={() => navegar(CAMINHOS.configuracoes)}>
+        <button type="button" className="conta-linha" onClick={() => {
+          navegar(CAMINHOS.configuracoes)
+          onFechar?.()
+        }}>
           <span className="conta-avatar" aria-hidden="true">
             {(session.usuario.email || '?').slice(0, 1).toUpperCase()}
           </span>

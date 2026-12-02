@@ -38,7 +38,7 @@ export default function Workspace({ session, onLogout }) {
     return ehChaveDia(salvo) ? salvo : chaveDia()
   })
   const [sidebarAberta, setSidebarAberta] = useState(
-    () => window.innerWidth > 860 ? localStorage.getItem('nova-sidebar') !== 'fechada' : localStorage.getItem('nova-sidebar') === 'aberta'
+    () => window.innerWidth > 860 && localStorage.getItem('nova-sidebar') !== 'fechada'
   )
   const [buscaAberta, setBuscaAberta] = useState(false)
   const [notaEmCriacao, setNotaEmCriacao] = useState(null)
@@ -99,7 +99,13 @@ export default function Workspace({ session, onLogout }) {
   function fecharSidebarNaNavegacao() {
     if (window.matchMedia('(max-width: 860px)').matches) {
       setSidebarAberta(false)
+      localStorage.setItem('nova-sidebar', 'fechada')
     }
+  }
+
+  function fecharSidebar() {
+    setSidebarAberta(false)
+    localStorage.setItem('nova-sidebar', 'fechada')
   }
 
   function selecionarDia(dia) {
@@ -127,6 +133,7 @@ export default function Workspace({ session, onLogout }) {
       limite,
     })
     setNotaEmCriacao(null)
+    fecharSidebarNaNavegacao()
     navegar(caminhoPagina(id))
   }
 
@@ -213,7 +220,7 @@ export default function Workspace({ session, onLogout }) {
         onFechar={fecharSidebarNaNavegacao}
         onAviso={avisar}
       />
-      <div className="sidebar-backdrop" onClick={() => setSidebarAberta(false)} />
+      <div className="sidebar-backdrop" onClick={fecharSidebar} />
 
       <div className="workspace-main">
         <header className="topbar">

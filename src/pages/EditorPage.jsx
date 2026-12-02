@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../data/db'
 import { atualizarPagina, excluirDefinitivamente, marcarConcluida, novoBloco, restaurarPagina } from '../data/repo'
@@ -59,7 +59,7 @@ export default function EditorPage({ id, onAviso }) {
   }, [id])
 
   // Carrega o conteúdo uma única vez por página.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!paginaDb || paginaDb.id !== id || inicializadoRef.current === id) return
     inicializadoRef.current = id
     const tipo = tipoDaPagina(paginaDb)
