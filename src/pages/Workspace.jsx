@@ -139,9 +139,9 @@ export default function Workspace({ session, onLogout }) {
     [ROTAS_APP[CAMINHOS.dia].pagina]: {
       dia: diaSelecionado,
       onAbrirPagina: (id) => navegar(caminhoPagina(id)),
-      onIrHoje: () => {
+      onIrInicio: () => {
         selecionarDia(chaveDia())
-        navegar(caminhoDia(chaveDia()))
+        navegar(CAMINHOS.inicio)
       },
     },
     [EditorPage]: {

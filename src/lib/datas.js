@@ -68,7 +68,9 @@ export function diasAgendados(pagina, inicio, fim) {
     }
     return dias
   }
-  const dataInicio = pagina.dataInicio ?? pagina.dia
+  // Posts sem data explícita entram na Agenda no dia em que foram criados.
+  const dataCriacao = Number.isFinite(pagina.criadaEm) ? chaveDia(pagina.criadaEm) : null
+  const dataInicio = pagina.dataInicio ?? pagina.dia ?? dataCriacao
   if (!ehChaveDia(dataInicio)) return []
   const dataFim = ehChaveDia(pagina.dataFim) ? pagina.dataFim : dataInicio
   const primeiro = dataInicio > inicio ? dataInicio : inicio

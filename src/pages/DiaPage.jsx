@@ -3,7 +3,7 @@ import PageListItem from '../components/PageListItem'
 import { db } from '../data/db'
 import { paginaOcupaDia, rotuloDia } from '../lib/datas'
 
-export default function DiaPage({ dia, onAbrirPagina, onIrHoje }) {
+export default function DiaPage({ dia, onAbrirPagina, onIrInicio }) {
   const paginas = useLiveQuery(() => db.paginas.toArray(), [dia])
   const porId = new Map((paginas ?? []).map((pagina) => [pagina.id, pagina]))
   const notas = (paginas ?? [])
@@ -17,8 +17,8 @@ export default function DiaPage({ dia, onAbrirPagina, onIrHoje }) {
     <section className={`page home${notas.length ? '' : ' home-vazio'}`}>
       <header className="page-header">
         <h1>{rotuloDia(dia)}</h1>
-        <button type="button" className="btn-secundario" onClick={onIrHoje}>
-          Voltar para hoje
+        <button type="button" className="btn-secundario" onClick={onIrInicio}>
+          Voltar para o início
         </button>
       </header>
 
@@ -27,7 +27,7 @@ export default function DiaPage({ dia, onAbrirPagina, onIrHoje }) {
           <h2>Posts deste dia</h2>
           <ul className="home-lista">
             {notas.map((pagina) => (
-              <PageListItem key={pagina.id} pagina={pagina} onAbrir={onAbrirPagina} />
+              <PageListItem key={pagina.id} pagina={pagina} onAbrir={onAbrirPagina} somenteTipo />
             ))}
           </ul>
         </section>

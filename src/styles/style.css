@@ -797,14 +797,16 @@ kbd {
   cursor: pointer;
 }
 .nota-calendario-grade .agenda-celula.is-selecionada {
-  background: var(--azul);
-  color: #fff;
-  font-weight: 600;
+  background: var(--bg-cinza);
+  color: var(--texto);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 2px var(--borda-forte);
 }
 .nota-calendario-grade .agenda-celula.is-selecionada.is-hoje {
   box-shadow: inset 0 0 0 2px var(--azul);
 }
 .nota-calendario-grade .agenda-dia-numero { position: relative; z-index: 1; }
+.nota-calendario-grade .agenda-status-linha { background: var(--azul); }
 .nota-selecao-resumo { margin-top: 10px; color: var(--texto-suave); font-size: 12px; }
 .nota-repeticao { display: flex; flex-direction: column; gap: 14px; }
 .nota-repeticao-frequencia { display: flex; align-items: center; gap: 8px; font-size: 14px; }
@@ -1638,9 +1640,20 @@ kbd {
   font-size: 11px;
   color: var(--texto-fraco);
 }
-.agenda-legenda-status { gap: 12px; flex-wrap: wrap; }
-.agenda-legenda-status-item { display: inline-flex; align-items: center; gap: 4px; }
-.agenda-status-cor { width: 10px; height: 3px; border-radius: 999px; }
+.agenda-legenda-status { gap: 8px; flex-wrap: wrap; }
+.agenda-legenda-status-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: var(--bg-cinza);
+  color: var(--texto-suave);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.agenda-status-cor { width: 10px; height: 4px; flex: 0 0 auto; border-radius: 999px; }
 .agenda-amostra {
   width: 12px;
   height: 12px;
@@ -1724,6 +1737,27 @@ kbd {
 }
 .agenda-badge.is-concluida { background: var(--verde-fundo); color: var(--verde); }
 .agenda-badge.is-atrasada { background: var(--vermelho-fundo); color: var(--vermelho); }
+.agenda-badge.is-pendente {
+  background: color-mix(in srgb, var(--azul) 14%, transparent);
+  color: var(--azul);
+}
+
+.config-qrcode { display: flex; align-items: center; gap: 16px; }
+.config-qrcode img {
+  display: block;
+  width: 160px;
+  height: 160px;
+  padding: 8px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: #fff;
+}
+.config-qrcode a {
+  color: var(--azul);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.config-qrcode-carregando { color: var(--texto-suave); font-size: 13px; }
 
 /* ---------- Responsivo ---------- */
 

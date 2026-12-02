@@ -8,11 +8,11 @@ const ROTULOS_STATUS = {
   pendente: 'Pendente',
 }
 
-export default function PageListItem({ pagina, onAbrir }) {
+export default function PageListItem({ pagina, onAbrir, somenteTipo = false }) {
   const periodo = rotuloPeriodo(pagina)
   const tipo = tipoDaPagina(pagina)
   const resumo = resumoPagina(pagina)
-  const detalhes = [resumo, periodo].filter(Boolean).join(' · ')
+  const detalhes = [resumo, somenteTipo ? '' : periodo].filter(Boolean).join(' · ')
   const status = statusPagina(pagina)
 
   return (
@@ -27,9 +27,9 @@ export default function PageListItem({ pagina, onAbrir }) {
           <span className="home-titulo">{pagina.titulo || 'Sem título'}</span>
           {detalhes && <small>{detalhes}</small>}
         </span>
-        {tipo !== 'nota' && <span className="home-tipo">{TIPOS_POST[tipo].rotulo}</span>}
-        {status && <span className={`home-status is-${status}`}>{ROTULOS_STATUS[status]}</span>}
-        {!detalhes && <span className="home-tempo">{tempoRelativo(pagina.atualizadaEm)}</span>}
+        {(somenteTipo || tipo !== 'nota') && <span className="home-tipo">{TIPOS_POST[tipo].rotulo}</span>}
+        {!somenteTipo && status && <span className={`home-status is-${status}`}>{ROTULOS_STATUS[status]}</span>}
+        {!somenteTipo && !detalhes && <span className="home-tempo">{tempoRelativo(pagina.atualizadaEm)}</span>}
       </button>
     </li>
   )

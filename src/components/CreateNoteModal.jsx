@@ -119,7 +119,7 @@ export default function CreateNoteModal({ onFechar, onConfirmar }) {
     setSalvando(true)
     const dataInicio = quando === 'dias'
       ? diasSelecionados[0]
-      : dataPersonalizada || (quando === 'hoje' && (horaInicio || horaFim) ? hoje : undefined)
+      : quando === 'hoje' ? hoje : dataPersonalizada || hoje
     const dados = {
       tipo,
       titulo: titulo.trim(),
@@ -311,7 +311,7 @@ export default function CreateNoteModal({ onFechar, onConfirmar }) {
                       className={[
                         'agenda-celula',
                         'nv0',
-                        diasSelecionados.includes(dia) ? 'is-selecionado' : '',
+                        diasSelecionados.includes(dia) ? 'is-selecionada' : '',
                         dia === hoje ? 'is-hoje' : '',
                       ].filter(Boolean).join(' ')}
                       aria-pressed={diasSelecionados.includes(dia)}
@@ -319,6 +319,11 @@ export default function CreateNoteModal({ onFechar, onConfirmar }) {
                       onClick={() => alternarDia(dia)}
                     >
                       <span className="agenda-dia-numero">{celula.data.getDate()}</span>
+                      {diasSelecionados.includes(dia) && (
+                        <span className="agenda-status-linha" aria-hidden="true">
+                          <span className="is-pendente" />
+                        </span>
+                      )}
                     </button>
                     )
                   })}

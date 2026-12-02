@@ -12,7 +12,7 @@ Aplicativo estilo **Notion** para criar páginas com blocos de conteúdo: títul
 - **Editor de blocos** com menu de comandos `/`, arrastar-e-soltar, ícone emoji por página, selo de tipo, estado concluído e navegação por teclado (Enter, Backspace, setas).
 - **Busca** global com `Ctrl/⌘+K` por título e conteúdo (blocos, itens de lista e cards de kanban).
 - **Início** com páginas recentes e favoritas; **Lixeira** com restaurar/excluir e remoção automática após 3 dias; **Progresso** com posts, tarefas e sequência de dias.
-- **Tema claro/escuro** e visual inspirado no Notion.
+- **Tema claro/escuro**, QR Code de acesso rápido nas configurações e visual inspirado no Notion.
 - **Login**, **planos** (Stripe) e **sincronização** entre dispositivos.
 
 ## Estrutura

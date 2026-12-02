@@ -47,7 +47,7 @@ export default function HomePage({ dia, onAbrirPagina, onNovaPagina }) {
           </h2>
           <ul className="home-lista">
             {doDia.map((pagina) => (
-              <PageListItem key={pagina.id} pagina={pagina} onAbrir={onAbrirPagina} />
+              <PageListItem key={pagina.id} pagina={pagina} onAbrir={onAbrirPagina} somenteTipo />
             ))}
           </ul>
         </section>

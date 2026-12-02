@@ -105,8 +105,7 @@ export default function AgendaPage({ diaSelecionado, onSelecionarDia, onAbrirPag
   const ano = ref.getFullYear()
   const mes = ref.getMonth()
 
-  // A agenda lista só os agendamentos; cada ocorrência ganha um status
-  // visual: concluído (verde), atrasado (vermelho) ou agendado (neutro).
+  // Cada ocorrência ganha status concluído, atrasado ou agendado.
   const eventos = useMemo(() => {
     const lista = []
     // Cobre o mês exibido e também a semana/dia atuais (visões Dia e Semana).
