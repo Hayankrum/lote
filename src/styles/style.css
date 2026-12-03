@@ -919,8 +919,6 @@ kbd {
 
 /* ---------- Páginas em geral ---------- */
 
-.workspace-page-cache { min-height: 100%; }
-.conteudo > [hidden] { display: none !important; }
 .page {
   display: flex;
   flex-direction: column;

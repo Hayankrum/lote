@@ -126,9 +126,7 @@ export default function Workspace({ session, onLogout }) {
   }
 
   const idPagina = idDaPaginaNaRota(rota)
-  const [idEditorSalvo, setIdEditorSalvo] = useState(idPagina)
-  if (idPagina && idEditorSalvo !== idPagina) setIdEditorSalvo(idPagina)
-  const idDoEditor = idPagina ?? idEditorSalvo
+  const idDoEditor = idPagina
   const diaNaRota = diaDaRota(rota)
   const diaSelecionado = diaNaRota ?? diaSelecionadoSalvo
   const rotaAtiva = idPagina
@@ -376,11 +374,15 @@ export default function Workspace({ session, onLogout }) {
               </button>
             </div>
           )}
-          {Object.entries(ROTAS_APP).map(([caminho, { pagina: Tela }]) => (
-            <div className="workspace-page-cache" key={caminho} hidden={rotaAtiva !== caminho}>
-              <Tela {...propsPorPagina[Tela]} />
-            </div>
-          ))}
+          {(() => {
+            const entradaAtual = Object.entries(ROTAS_APP).find(([caminho]) => rotaAtiva === caminho)
+            if (!entradaAtual) return null
+            const [, { pagina: Tela }] = entradaAtual
+            const chaveTela = rotaAtiva === CAMINHOS.pagina
+              ? idDoEditor
+              : rotaAtiva
+            return <Tela key={chaveTela} {...propsPorPagina[Tela]} />
+          })()}
         </main>
       </div>
 

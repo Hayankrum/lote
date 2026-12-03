@@ -86,7 +86,12 @@ export function useRota() {
   const [rota, setRota] = useState(caminhoAtual)
 
   useEffect(() => {
-    const atualizar = () => setRota(caminhoAtual())
+    const atualizar = () => {
+      setRota(caminhoAtual())
+      window.requestAnimationFrame(() => {
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+      })
+    }
     window.addEventListener('popstate', atualizar)
     window.addEventListener(EVENTO_ROTA, atualizar)
     return () => {
