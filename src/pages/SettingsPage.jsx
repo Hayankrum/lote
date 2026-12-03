@@ -4,6 +4,7 @@ import QRCode from 'qrcode'
 import { db } from '../data/db'
 import { OPCOES_INICIO, chaveInicioSemana, definirInicioSemana } from '../services/calendario'
 import { observarEstadoSincronizacao } from '../services/sync'
+import { observarInstalacao, instalarAplicativo } from '../services/instalacao'
 
 function formatarBytes(bytes) {
   if (bytes < 1024) return `${Math.round(bytes)} B`
@@ -36,11 +37,20 @@ export default function SettingsPage({
   const [erroPersistencia, setErroPersistencia] = useState('')
   const [online, setOnline] = useState(navigator.onLine)
   const [estadoSync, setEstadoSync] = useState({ estado: 'ocioso', erro: '' })
+  const [instalacao, setInstalacao] = useState({
+    instalado: false,
+    podeInstalar: false,
+    ios: false,
+    semSuporte: false,
+  })
+  const [instalando, setInstalando] = useState(false)
+  const [mensagemInstalacao, setMensagemInstalacao] = useState('')
   const pendentes = useLiveQuery(() => db.outbox.count(), [])
   const ultimaSincronizacao = useLiveQuery(() => db.meta.get('ultimaSincronizacao'), [])
   const enderecoPlataforma = window.location.origin
 
   useEffect(() => observarEstadoSincronizacao(setEstadoSync), [])
+  useEffect(() => observarInstalacao(setInstalacao), [])
 
   useEffect(() => {
     const aoFicarOnline = () => setOnline(navigator.onLine)
@@ -144,6 +154,24 @@ export default function SettingsPage({
     return () => { ativo = false }
   }, [enderecoPlataforma])
 
+  async function instalarNoDispositivo() {
+    setInstalando(true)
+    setMensagemInstalacao('')
+    try {
+      const escolha = await instalarAplicativo()
+      if (escolha === 'accepted') {
+        setMensagemInstalacao('Aplicativo instalado. Abra pelo ícone na tela inicial.')
+      } else if (escolha === 'dismissed') {
+        setMensagemInstalacao('Instalação cancelada. Você pode tentar novamente pelo menu do navegador.')
+      }
+    } catch (error) {
+      console.error('Falha ao instalar o aplicativo:', error)
+      setMensagemInstalacao('Não foi possível abrir a instalação. Use o menu do navegador.')
+    } finally {
+      setInstalando(false)
+    }
+  }
+
   return (
     <section className="page">
       <div className="panel">
@@ -198,6 +226,43 @@ export default function SettingsPage({
             </button>
           ))}
         </div>
+      </div>
+
+      <div className="panel">
+        <h2>Aplicativo</h2>
+        {instalacao.instalado ? (
+          <p className="painel-texto">
+            O Nova já está instalado neste dispositivo. Abra pelo ícone na tela inicial ou na
+            lista de aplicativos.
+          </p>
+        ) : instalacao.podeInstalar ? (
+          <>
+            <p className="painel-texto">
+              Instale o Nova para abrir em tela cheia e continuar usando quando estiver offline.
+            </p>
+            <div className="panel-actions">
+              <button
+                type="button"
+                className="btn-primario"
+                onClick={instalarNoDispositivo}
+                disabled={instalando}
+              >
+                {instalando ? 'Abrindo instalação...' : 'Instalar aplicativo'}
+              </button>
+            </div>
+          </>
+        ) : instalacao.ios ? (
+          <p className="painel-texto">
+            No Safari, toque em <strong>Compartilhar</strong> e depois em{' '}
+            <strong>Adicionar à Tela de Início</strong> para instalar o Nova.
+          </p>
+        ) : (
+          <p className="painel-texto">
+            Abra o menu do navegador e procure <strong>Instalar aplicativo</strong> (ou
+            <strong> Adicionar à tela inicial</strong>). A instalação exige HTTPS ou localhost.
+          </p>
+        )}
+        {mensagemInstalacao && <p role="status">{mensagemInstalacao}</p>}
       </div>
 
       <div className="panel">

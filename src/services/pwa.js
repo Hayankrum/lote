@@ -1,6 +1,5 @@
 import { registerSW } from 'virtual:pwa-register'
 
-let atualizarServiceWorker = null
 let atualizacaoDisponivel = false
 let registroMonitorado = null
 const ouvintes = new Set()
@@ -24,15 +23,20 @@ function monitorarAtualizacoes(registro) {
   window.setInterval(verificar, 60_000)
   window.addEventListener('focus', verificar)
   window.addEventListener('online', verificar)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') verificar()
+  })
 }
 
 export function registrarPwa() {
-  atualizarServiceWorker = registerSW({
+  registerSW({
     immediate: true,
     onRegisteredSW(_url, registro) {
       monitorarAtualizacoes(registro)
     },
-    onNeedRefresh() {
+    // Com autoUpdate o novo service worker já assume o controle sozinho.
+    // Avisamos o usuário para ele recarregar quando for conveniente.
+    onNeedReload() {
       atualizacaoDisponivel = true
       notificarOuvintes()
     },
@@ -49,6 +53,8 @@ export function observarAtualizacao(ouvinte) {
 }
 
 export async function aplicarAtualizacao() {
-  if (!atualizacaoDisponivel || !atualizarServiceWorker) return
-  await atualizarServiceWorker(true)
+  if (!atualizacaoDisponivel) return
+  // O service worker novo já está ativo e servindo os arquivos atuais;
+  // recarregar carrega a versão nova do app.
+  window.location.reload()
 }
