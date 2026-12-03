@@ -19,6 +19,28 @@ import HomePage from './HomePage'
 import PlansPage from './PlansPage'
 import SettingsPage from './SettingsPage'
 import TrashPage from './TrashPage'
+import { observarAtualizacao, aplicarAtualizacao } from '../services/pwa'
+import ConquistaOverlay from '../components/ConquistaOverlay'
+import { diaDaPagina } from '../lib/datas'
+
+const MARCOS_SEQUENCIA = [3, 7, 30, 100]
+
+function sequenciaAtiva(paginas, hoje = chaveDia()) {
+  const ativas = paginas.filter((pagina) => !pagina.lixeira)
+  const porId = new Map(ativas.map((pagina) => [pagina.id, pagina]))
+  const diasAtivos = new Set(ativas.map((pagina) => diaDaPagina(pagina, porId)).filter(Boolean))
+  const [ano, mes, dia] = hoje.split('-').map(Number)
+  let deslocamento = diasAtivos.has(hoje) ? 0 : 1
+  let total = 0
+
+  while (true) {
+    const data = new Date(ano, mes - 1, dia - deslocamento)
+    const chave = `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}-${String(data.getDate()).padStart(2, '0')}`
+    if (!diasAtivos.has(chave)) return total
+    total += 1
+    deslocamento += 1
+  }
+}
 
 export default function Workspace({ session, onLogout }) {
   const TITULOS = {
@@ -45,12 +67,68 @@ export default function Workspace({ session, onLogout }) {
   const [aviso, setAviso] = useState('')
   const [movendoLixeira, setMovendoLixeira] = useState(false)
   const [tema, setTema] = useState(temaAtual)
+  const [atualizacaoDisponivel, setAtualizacaoDisponivel] = useState(false)
+  const [aplicandoAtualizacao, setAplicandoAtualizacao] = useState(false)
+  const [conquistas, setConquistas] = useState([])
+  const [previaConquista, setPreviaConquista] = useState(false)
   const avisoTimer = useRef(null)
+  const atividadeAnteriorRef = useRef(null)
+  const marcosVerificadosRef = useRef(new Set())
 
   const { billing, carregando, erro, atualizar } = useBilling()
   useSync()
+  const atividadeLocal = useLiveQuery(
+    () => db.transaction('r', db.paginas, db.outbox, async () => ({
+      paginas: await db.paginas.toArray(),
+      pendentes: await db.outbox.count(),
+    })),
+    []
+  )
+
+  useEffect(() => observarAtualizacao(setAtualizacaoDisponivel), [])
+
+  useEffect(() => {
+    if (!atividadeLocal) return
+    const anterior = atividadeAnteriorRef.current
+    atividadeAnteriorRef.current = atividadeLocal
+    if (!anterior || atividadeLocal.pendentes <= anterior.pendentes) return
+
+    const sequenciaAnterior = sequenciaAtiva(anterior.paginas)
+    const sequenciaAtual = sequenciaAtiva(atividadeLocal.paginas)
+    for (const marco of MARCOS_SEQUENCIA) {
+      if (
+        sequenciaAnterior >= marco ||
+        sequenciaAtual < marco ||
+        marcosVerificadosRef.current.has(marco)
+      ) continue
+
+      marcosVerificadosRef.current.add(marco)
+      const chave = `conquista-sequencia-${marco}`
+      db.meta.get(chave).then(async (conquista) => {
+        if (conquista) return
+        await db.meta.put({ chave, valor: Date.now() })
+        setConquistas((atuais) => [...atuais, marco])
+      }).catch((error) => {
+        marcosVerificadosRef.current.delete(marco)
+        console.error('Não foi possível registrar a conquista de sequência:', error)
+      })
+    }
+  }, [atividadeLocal])
+
+  async function atualizarApp() {
+    setAplicandoAtualizacao(true)
+    try {
+      await aplicarAtualizacao()
+    } catch (error) {
+      console.error('Falha ao aplicar a atualização do app:', error)
+      setAplicandoAtualizacao(false)
+    }
+  }
 
   const idPagina = idDaPaginaNaRota(rota)
+  const [idEditorSalvo, setIdEditorSalvo] = useState(idPagina)
+  if (idPagina && idEditorSalvo !== idPagina) setIdEditorSalvo(idPagina)
+  const idDoEditor = idPagina ?? idEditorSalvo
   const diaNaRota = diaDaRota(rota)
   const diaSelecionado = diaNaRota ?? diaSelecionadoSalvo
   const rotaAtiva = idPagina
@@ -58,7 +136,6 @@ export default function Workspace({ session, onLogout }) {
     : diaNaRota
       ? CAMINHOS.dia
       : Object.hasOwn(ROTAS_APP, rota) ? rota : CAMINHOS.inicio
-  const Pagina = ROTAS_APP[rotaAtiva].pagina
   const limite = billing?.limites?.paginas ?? null
 
   const trilha = useLiveQuery(async () => {
@@ -152,7 +229,7 @@ export default function Workspace({ session, onLogout }) {
       },
     },
     [EditorPage]: {
-      id: idPagina,
+      id: idDoEditor,
       onAviso: avisar,
     },
     [AgendaPage]: {
@@ -180,6 +257,8 @@ export default function Workspace({ session, onLogout }) {
       onLogout,
       tema,
       onTema: alternarTema,
+      atualizacaoDisponivel,
+      onAtualizarApp: atualizarApp,
     },
   }
 
@@ -289,7 +368,19 @@ export default function Workspace({ session, onLogout }) {
         </header>
 
         <main className="conteudo">
-          <Pagina {...propsPorPagina[Pagina]} />
+          {atualizacaoDisponivel && (
+            <div className="update-notice" role="status">
+              <span>Uma atualização do app está disponível.</span>
+              <button type="button" className="button-link" onClick={atualizarApp} disabled={aplicandoAtualizacao}>
+                {aplicandoAtualizacao ? 'Atualizando...' : 'Atualizar agora'}
+              </button>
+            </div>
+          )}
+          {Object.entries(ROTAS_APP).map(([caminho, { pagina: Tela }]) => (
+            <div className="workspace-page-cache" key={caminho} hidden={rotaAtiva !== caminho}>
+              <Tela {...propsPorPagina[Tela]} />
+            </div>
+          ))}
         </main>
       </div>
 
@@ -331,6 +422,19 @@ export default function Workspace({ session, onLogout }) {
         <div className="toast" role="status">
           {aviso}
         </div>
+      )}
+      {(previaConquista || conquistas.length > 0) && (
+        <ConquistaOverlay
+          dias={previaConquista ? 7 : conquistas[0]}
+          previa={previaConquista}
+          onFechar={() => {
+            if (previaConquista) {
+              setPreviaConquista(false)
+            } else {
+              setConquistas((atuais) => atuais.slice(1))
+            }
+          }}
+        />
       )}
     </div>
   )

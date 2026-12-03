@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { chaveDia } from '../../lib/datas'
+import { chaveDia, ehChaveDia } from '../../lib/datas'
 import { entradasOrdenadas } from '../../lib/tipos'
 import { formatarNumero } from '../../lib/formatos'
 import { useDadosTipo } from '../../hooks/useDadosTipo'
+import { CATEGORIAS_GASTOS, categoriaGasto } from '../../lib/gastos'
 
 const MAX_ENTRADAS = 60
 
@@ -10,8 +11,16 @@ export default function ValorView({ pagina, onAviso }) {
   const [valor, alterar] = useDadosTipo(pagina, 'valor', { unidade: '', entradas: [] }, onAviso)
   const [entrada, setEntrada] = useState('')
   const [erro, setErro] = useState('')
+  const [tipoLancamento, setTipoLancamento] = useState('gasto')
+  const [descricaoLancamento, setDescricaoLancamento] = useState('')
+  const [valorLancamento, setValorLancamento] = useState('')
+  const [dataLancamento, setDataLancamento] = useState(chaveDia())
+  const [categoriaLancamento, setCategoriaLancamento] = useState(valor.categoria ?? 'outros')
+  const [erroGasto, setErroGasto] = useState('')
 
   const entradas = entradasOrdenadas(valor)
+  const lancamentos = Array.isArray(valor.lancamentos) ? valor.lancamentos : []
+  const modo = valor.modo === 'gastos' ? 'gastos' : 'indicador'
   const atual = entradas[entradas.length - 1]
   const anterior = entradas[entradas.length - 2]
   const variacao = atual && anterior ? atual.valor - anterior.valor : null
@@ -21,6 +30,16 @@ export default function ValorView({ pagina, onAviso }) {
     const limpo = texto.trim().replace(/\./g, '').replace(',', '.')
     if (!limpo || !/^-?\d*\.?\d+$/.test(limpo)) return null
     const numero = Number(limpo)
+    return Number.isFinite(numero) ? numero : null
+  }
+
+  function parseMoeda(texto) {
+    const limpo = texto.trim().replace(/\s/g, '')
+    const normalizado = limpo.includes(',')
+      ? limpo.replace(/\./g, '').replace(',', '.')
+      : limpo
+    if (!/^\d*\.?\d+$/.test(normalizado)) return null
+    const numero = Number(normalizado)
     return Number.isFinite(numero) ? numero : null
   }
 
@@ -45,8 +64,54 @@ export default function ValorView({ pagina, onAviso }) {
     alterar({ ...valor, entradas: entradas.filter((item) => item.dia !== dia) }, true)
   }
 
-  function definirUnidade(texto) {
-    alterar({ ...valor, unidade: texto })
+  function definirModo(novoModo) {
+    alterar({ ...valor, modo: novoModo }, true)
+  }
+
+  function registrarLancamento(evento) {
+    evento.preventDefault()
+    const numero = parseMoeda(valorLancamento)
+    if (!descricaoLancamento.trim()) {
+      setErroGasto('Informe uma descrição.')
+      return
+    }
+    if (numero == null || numero <= 0) {
+      setErroGasto('Informe um valor maior que zero.')
+      return
+    }
+    if (!ehChaveDia(dataLancamento)) {
+      setErroGasto('Informe uma data válida.')
+      return
+    }
+
+    const lancamento = {
+      id: crypto.randomUUID(),
+      tipo: tipoLancamento,
+      categoria: categoriaLancamento,
+      descricao: descricaoLancamento.trim(),
+      valor: Math.round(numero * 100) / 100,
+      data: dataLancamento,
+      pagoEm: tipoLancamento === 'gasto' ? dataLancamento : null,
+    }
+    alterar({ ...valor, modo: 'gastos', lancamentos: [...lancamentos, lancamento] }, true)
+    setDescricaoLancamento('')
+    setValorLancamento('')
+    setDataLancamento(chaveDia())
+    setErroGasto('')
+  }
+
+  function alternarPagamento(lancamento) {
+    const pagoEm = lancamento.pagoEm ? null : chaveDia()
+    alterar({
+      ...valor,
+      lancamentos: lancamentos.map((item) =>
+        item.id === lancamento.id ? { ...item, pagoEm } : item
+      ),
+    }, true)
+  }
+
+  function excluirLancamento(id) {
+    alterar({ ...valor, lancamentos: lancamentos.filter((item) => item.id !== id) }, true)
   }
 
   // Gráfico: maior e menor valor definem a escala das barras.
@@ -57,6 +122,148 @@ export default function ValorView({ pagina, onAviso }) {
 
   return (
     <div className="tipo-view valor-view">
+      <div className="segmentado valor-modos" role="group" aria-label="Modo de registro">
+        <button
+          type="button"
+          className={modo === 'indicador' ? 'is-ativo' : ''}
+          aria-pressed={modo === 'indicador'}
+          onClick={() => definirModo('indicador')}
+        >
+          Indicador
+        </button>
+        <button
+          type="button"
+          className={modo === 'gastos' ? 'is-ativo' : ''}
+          aria-pressed={modo === 'gastos'}
+          onClick={() => definirModo('gastos')}
+        >
+          Gastos
+        </button>
+      </div>
+
+      {modo === 'gastos' ? (
+        <div className="gastos-view">
+          <form className="gastos-form" onSubmit={registrarLancamento}>
+            <h2>Registrar gasto ou conta</h2>
+            <div className="segmentado" role="group" aria-label="Tipo de lançamento">
+              <button
+                type="button"
+                className={tipoLancamento === 'gasto' ? 'is-ativo' : ''}
+                aria-pressed={tipoLancamento === 'gasto'}
+                onClick={() => setTipoLancamento('gasto')}
+              >
+                Gasto pago
+              </button>
+              <button
+                type="button"
+                className={tipoLancamento === 'conta' ? 'is-ativo' : ''}
+                aria-pressed={tipoLancamento === 'conta'}
+                onClick={() => setTipoLancamento('conta')}
+              >
+                Conta a pagar
+              </button>
+            </div>
+            <label className="campo">
+              Descrição
+              <input
+                value={descricaoLancamento}
+                maxLength={120}
+                placeholder={tipoLancamento === 'conta' ? 'Ex.: Energia' : 'Ex.: Mercado'}
+                onChange={(evento) => {
+                  setDescricaoLancamento(evento.target.value)
+                  setErroGasto('')
+                }}
+              />
+            </label>
+            <div className="gastos-form-linha">
+              <label className="campo">
+                Tipo de gasto
+                <select
+                  className="select-controle"
+                  value={categoriaLancamento}
+                  onChange={(evento) => setCategoriaLancamento(evento.target.value)}
+                >
+                  {CATEGORIAS_GASTOS.map((item) => (
+                    <option key={item.id} value={item.id}>{item.rotulo}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="campo">
+                Valor (R$)
+                <input
+                  value={valorLancamento}
+                  inputMode="decimal"
+                  placeholder="0,00"
+                  onChange={(evento) => {
+                    setValorLancamento(evento.target.value)
+                    setErroGasto('')
+                  }}
+                />
+              </label>
+              <label className="campo">
+                {tipoLancamento === 'conta' ? 'Vencimento' : 'Data'}
+                <input
+                  type="date"
+                  value={dataLancamento}
+                  onChange={(evento) => setDataLancamento(evento.target.value)}
+                />
+              </label>
+            </div>
+            {erroGasto && <p className="tipo-erro" role="alert">{erroGasto}</p>}
+            <button type="submit" className="btn-primario">
+              {tipoLancamento === 'conta' ? 'Adicionar conta' : 'Registrar gasto'}
+            </button>
+          </form>
+
+          <section className="valor-secao">
+            <h2>Lançamentos</h2>
+            {lancamentos.length === 0 ? (
+              <p className="tipo-vazio">Nenhum gasto ou conta registrado.</p>
+            ) : (
+              <ul className="valor-lista">
+                {[...lancamentos].sort((a, b) => b.data.localeCompare(a.data)).map((item) => (
+                  <li key={item.id} className="gastos-linha">
+                    <span className="valor-linha-data">
+                      <strong>{item.descricao}</strong>
+                      <small>
+                        {categoriaGasto(item.categoria ?? valor.categoria).rotulo} ·{' '}
+                        {item.tipo === 'conta' ? 'Vence' : 'Gasto'}{' '}
+                        {item.data.split('-').reverse().join('/')}
+                        {item.pagoEm && item.tipo === 'conta'
+                          ? ` · Pago ${item.pagoEm.split('-').reverse().join('/')}`
+                          : ''}
+                      </small>
+                    </span>
+                    <span className="valor-linha-valor">
+                      {formatarNumero(item.valor, 2)} <small>R$</small>
+                    </span>
+                    {item.tipo === 'conta' && (
+                      <button
+                        type="button"
+                        className="btn-secundario gastos-pagamento"
+                        aria-pressed={Boolean(item.pagoEm)}
+                        onClick={() => alternarPagamento(item)}
+                      >
+                        {item.pagoEm ? 'Marcar pendente' : 'Marcar paga'}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="mini-btn"
+                      title="Excluir lançamento"
+                      aria-label={`Excluir ${item.descricao}`}
+                      onClick={() => excluirLancamento(item.id)}
+                    >
+                      ×
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      ) : (
+        <>
       <div className="valor-topo">
         <div className="valor-atual">
           <span className="valor-rotulo">Atual</span>
@@ -92,14 +299,20 @@ export default function ValorView({ pagina, onAviso }) {
 
       <div className="valor-unidade">
         <label className="campo">
-          Unidade
-          <input
-            value={unidade}
-            maxLength={20}
-            placeholder="kg, R$, pontos..."
-            aria-label="Unidade"
-            onChange={(evento) => definirUnidade(evento.target.value)}
-          />
+          Tipo
+          <select
+            className="select-controle"
+            value={valor.categoria ?? 'outros'}
+            onChange={(evento) => {
+              const categoria = evento.target.value
+              setCategoriaLancamento(categoria)
+              alterar({ ...valor, categoria }, true)
+            }}
+          >
+            {CATEGORIAS_GASTOS.map((item) => (
+              <option key={item.id} value={item.id}>{item.rotulo}</option>
+            ))}
+          </select>
         </label>
         <label className="campo">
           Registro do dia
@@ -152,6 +365,8 @@ export default function ValorView({ pagina, onAviso }) {
           </ul>
         )}
       </section>
+        </>
+      )}
     </div>
   )
 }

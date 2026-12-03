@@ -6,6 +6,7 @@ Aplicativo estilo **Notion** para criar páginas com blocos de conteúdo: títul
 
 - **5 tipos de post**, escolhidos na criação: **nota** (blocos de texto), **valor** (um número por dia com gráfico de histórico), **tempo** (cronômetro com sessões), **lista** (checklist com progresso) e **kanban** (colunas com cartões arrastáveis).
 - **Conclusão própria de cada tipo**: nota e valor com botão manual, lista sozinha quando todos os itens são marcados, kanban quando todos os cards estão na coluna que você marcar como conclusão (botão ✓ da coluna) e tempo com o botão **✓ Concluir** (para o cronômetro e marca o post).
+- **Controle de gastos opcional no tipo Valor**: registra despesas e contas com categoria (Moradia, Alimentação, Transporte, Saúde, Lazer, Contas ou Outros); Progresso mostra a distribuição dos gastos pagos nos últimos 7 dias e resume separadamente as contas próximas do vencimento.
 - **Cronômetro livre e regressiva**: alternne entre contador livre e contagem regressiva com presets (5–60 min) ou minutos personalizados; ao zerar, para sozinho e toca um aviso sonoro. Só um cronômetro roda por vez no app.
 - **Agendamento para qualquer tipo**: hoje, dias escolhidos ou repetição, com horário — tudo aparece na **Agenda**, no **Início** e no **Histórico**.
 - **Barra lateral** com árvore de páginas (subpáginas), favoritos, busca e atalhos.
@@ -13,7 +14,10 @@ Aplicativo estilo **Notion** para criar páginas com blocos de conteúdo: títul
 - **Busca** global com `Ctrl/⌘+K` por título e conteúdo (blocos, itens de lista e cards de kanban).
 - **Início** com páginas recentes e favoritas; **Lixeira** com restaurar/excluir e remoção automática após 3 dias; **Progresso** com posts, tarefas e sequência de dias.
 - **Tema claro/escuro**, QR Code de acesso rápido nas configurações e visual inspirado no Notion.
-- **Login**, **planos** (Stripe) e **sincronização** entre dispositivos.
+- **Login**, **planos** (Stripe) e **sincronização** entre dispositivos, com edição local offline e envio das alterações quando a conexão voltar.
+- **PWA offline-first**: os arquivos do app são pré-armazenados na instalação; após entrar online e sincronizar a conta uma vez, páginas e alterações ficam no banco local. As telas e consultas locais são aquecidas ao abrir o app para evitar carregamentos ao navegar.
+- **Ajustes** mostra o uso e o espaço disponível estimados pelo navegador, informa se o armazenamento persistente foi concedido, permite solicitar essa proteção e mostra o estado da sincronização e novas versões do app. A proteção reduz a remoção automática, mas não substitui a sincronização nem protege contra limpeza manual ou perda do aparelho.
+- **Conquistas em tela cheia** celebram sequências de 3, 7, 30 e 100 dias ativos.
 
 ## Estrutura
 

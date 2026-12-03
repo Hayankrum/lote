@@ -13,18 +13,19 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico'],
+      registerType: 'prompt',
+      includeAssets: ['favicon.ico', 'nova-icon.svg', 'apple-touch-icon-180x180.png'],
       manifest: {
         name: 'Nova',
         short_name: 'Nova',
+        lang: 'pt-BR',
         start_url: '/',
         display: 'standalone',
         background_color: '#f7f6f3',
         theme_color: '#f7f6f3',
         icons: [
-          { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
           {
             src: 'maskable-icon-512x512.png',
             sizes: '512x512',

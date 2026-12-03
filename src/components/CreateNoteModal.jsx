@@ -3,12 +3,13 @@ import EmojiPicker from './EmojiPicker'
 import { chaveDia } from '../lib/datas'
 import { aoAlterarInicioSemana, inicioSemana } from '../services/calendario'
 import { ORDEM_TIPOS, TIPOS_POST } from '../lib/tipos'
+import { CATEGORIAS_GASTOS } from '../lib/gastos'
 
 const NOMES_DIAS_CURTOS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 
 const PLACEHOLDER_TIPO = {
   nota: 'O que vai acontecer?',
-  valor: 'Ex.: Peso, saldo, nota...',
+  valor: 'Ex.: Gastos mensais, orçamento...',
   tempo: 'Ex.: Horas de estudo',
   lista: 'Ex.: Compras da semana',
   kanban: 'Ex.: Projeto X',
@@ -32,7 +33,7 @@ export default function CreateNoteModal({ onFechar, onConfirmar }) {
   const [tipo, setTipo] = useState(null)
   const [titulo, setTitulo] = useState('')
   const [icone, setIcone] = useState('')
-  const [unidade, setUnidade] = useState('')
+  const [categoria, setCategoria] = useState('outros')
   const [quando, setQuando] = useState('hoje')
   const [diasSelecionados, setDiasSelecionados] = useState([])
   const [mesCalendario, setMesCalendario] = useState(hoje)
@@ -125,7 +126,7 @@ export default function CreateNoteModal({ onFechar, onConfirmar }) {
       titulo: titulo.trim(),
       icone,
       descricao,
-      unidade: unidade.trim(),
+      categoria,
       horaInicio,
       horaFim,
       ...(quando === 'dias' ? { diasSelecionados } : {}),
@@ -248,15 +249,17 @@ export default function CreateNoteModal({ onFechar, onConfirmar }) {
 
             {tipo === 'valor' && (
               <label className="campo">
-                Unidade
-                <input
-                  value={unidade}
-                  maxLength={20}
-                  placeholder="kg, R$, pontos..."
-                  aria-label="Unidade do valor"
-                  onChange={(evento) => setUnidade(evento.target.value)}
-                />
-                <small>Aparece ao lado dos registros, ex.: 72,5 kg.</small>
+                Tipo de gasto
+                <select
+                  className="select-controle"
+                  value={categoria}
+                  aria-label="Tipo de gasto"
+                  onChange={(evento) => setCategoria(evento.target.value)}
+                >
+                  {CATEGORIAS_GASTOS.map((item) => (
+                    <option key={item.id} value={item.id}>{item.rotulo}</option>
+                  ))}
+                </select>
               </label>
             )}
 

@@ -4,6 +4,19 @@ import { db } from '../data/db'
 const API = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
 const TEMPO_LIMITE_REQUISICAO = 8000
 let rodando = false
+let estadoSincronizacao = { estado: 'ocioso', erro: '' }
+
+function publicarEstado(estado, erro = '') {
+  estadoSincronizacao = { estado, erro }
+  window.dispatchEvent(new CustomEvent('sync:status', { detail: estadoSincronizacao }))
+}
+
+export function observarEstadoSincronizacao(ouvinte) {
+  ouvinte(estadoSincronizacao)
+  const aoAlterar = (evento) => ouvinte(evento.detail)
+  window.addEventListener('sync:status', aoAlterar)
+  return () => window.removeEventListener('sync:status', aoAlterar)
+}
 
 async function requisitar(url, opcoes) {
   const controller = new AbortController()
@@ -21,25 +34,35 @@ export async function sincronizar() {
   rodando = true
   const falhas = []
   try {
-    if (navigator.onLine) {
-      // Primeiro busca o que mudou na nuvem. Assim, exclusões definitivas
-      // chegam antes de qualquer alteração local antiga ser enviada.
-      try {
-        await pull()
-      } catch (e) {
-        falhas.push(e)
-      }
-      try {
-        await push()
-      } catch (e) {
-        falhas.push(e)
-      }
+    if (!navigator.onLine) {
+      publicarEstado('offline')
+      return
     }
+
+    publicarEstado('sincronizando')
+    // Primeiro busca o que mudou na nuvem. Assim, exclusões definitivas
+    // chegam antes de qualquer alteração local antiga ser enviada.
+    try {
+      await pull()
+    } catch (e) {
+      falhas.push(e)
+    }
+    try {
+      await push()
+    } catch (e) {
+      falhas.push(e)
+    }
+
+    if (falhas.length) {
+      console.warn('Sync falhou, tentará de novo:', falhas[0].message)
+      publicarEstado('erro', falhas[0].message)
+      return
+    }
+
+    await db.meta.put({ chave: 'ultimaSincronizacao', valor: Date.now() })
+    publicarEstado('sincronizado')
   } finally {
     rodando = false
-  }
-  if (falhas.length) {
-    console.warn('Sync falhou, tentará de novo:', falhas[0].message)
   }
 }
 

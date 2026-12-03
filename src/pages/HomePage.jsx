@@ -1,7 +1,33 @@
+import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../data/db'
 import PageListItem from '../components/PageListItem'
 import { chaveDia, paginaOcupaDia, statusPagina } from '../lib/datas'
+
+function DataHoraAtual() {
+  const [agora, setAgora] = useState(() => new Date())
+
+  useEffect(() => {
+    const intervalo = window.setInterval(() => setAgora(new Date()), 1000)
+    return () => window.clearInterval(intervalo)
+  }, [])
+
+  return (
+    <header className="home-data-hora">
+      <time className="home-hora" dateTime={agora.toISOString()}>
+        {agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+      </time>
+      <time className="home-data" dateTime={agora.toISOString()}>
+        {agora.toLocaleDateString('pt-BR', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+        })}
+      </time>
+    </header>
+  )
+}
 
 export default function HomePage({ dia, onAbrirPagina, onNovaPagina }) {
   const paginas = useLiveQuery(() => db.paginas.toArray(), [])
@@ -26,6 +52,7 @@ export default function HomePage({ dia, onAbrirPagina, onNovaPagina }) {
 
   return (
     <section className={`page home${doDia.length ? '' : ' home-vazio'}`}>
+      <DataHoraAtual />
       {doDia.length ? (
         <section className="home-secao">
           <h2>

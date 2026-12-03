@@ -20,6 +20,11 @@ function criarBanco(nome) {
     paginas: 'id, parentId, atualizadaEm, criadaEm, lixeira',
   })
 
+  // v4 stays registered so databases opened by earlier builds are not downgraded.
+  banco.version(4).stores({
+    modelos: 'id, nome, atualizadaEm',
+  })
+
   return banco
 }
 

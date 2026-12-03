@@ -9,10 +9,10 @@ export function novoBloco(tipo = 'texto', texto = '') {
 }
 
 // Estrutura inicial dos dados próprios de cada tipo de post.
-export function dadosIniciais(tipo, { descricao = '', unidade = '' } = {}) {
+export function dadosIniciais(tipo, { descricao = '', unidade = '', categoria = 'outros' } = {}) {
   switch (tipo) {
     case 'valor':
-      return { valor: { unidade, entradas: [] } }
+      return { valor: { unidade, categoria, entradas: [] } }
     case 'tempo':
       return { tempo: { acumuladoMs: 0, sessoes: [], rodandoDesde: null } }
     case 'lista':
@@ -52,6 +52,7 @@ export async function criarPagina({
   horaFim = '',
   descricao = '',
   unidade = '',
+  categoria = 'outros',
   limite = null,
 } = {}) {
   if (limite != null && (await contarAtivas()) >= limite) {
@@ -71,7 +72,7 @@ export async function criarPagina({
     ...(repeticao ? { repeticao } : {}),
     ...(horaInicio ? { horaInicio } : {}),
     ...(horaFim ? { horaFim } : {}),
-    ...dadosIniciais(tipo, { descricao, unidade }),
+    ...dadosIniciais(tipo, { descricao, unidade, categoria }),
     favorita: false,
     lixeira: 0,
     criadaEm: agora,

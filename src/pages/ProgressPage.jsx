@@ -2,13 +2,29 @@ import { useMemo } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../data/db'
 import { chaveDia, diaDaPagina, rotuloDia } from '../lib/datas'
+import { formatarNumero } from '../lib/formatos'
 import { ORDEM_TIPOS, TIPOS_POST, tipoDaPagina } from '../lib/tipos'
+import { CATEGORIAS_GASTOS, categoriaGasto } from '../lib/gastos'
 
 const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 
 function diaAtras(hoje, deslocamento) {
   const [ano, mes, dia] = hoje.split('-').map(Number)
   return chaveDia(new Date(ano, mes - 1, dia - deslocamento).getTime())
+}
+
+function diasUltimosSete(ultimoDia) {
+  return Array.from({ length: 7 }, (_, index) => {
+    const dia = diaAtras(ultimoDia, 6 - index)
+    return { dia, diaSemana: DIAS[new Date(`${dia}T12:00:00`).getDay()] }
+  })
+}
+
+function diasProximosSete(primeiroDia) {
+  return Array.from({ length: 7 }, (_, index) => {
+    const dia = diaAtras(primeiroDia, -index)
+    return { dia, diaSemana: DIAS[new Date(`${dia}T12:00:00`).getDay()] }
+  })
 }
 
 function sequenciaAtual(diasAtivos, hoje) {
@@ -39,6 +55,43 @@ export default function ProgressPage({ dia: diaSelecionado, onAbrirDia }) {
 
   const totalConcluidas = contagensPorTipo.reduce((soma, tipo) => soma + tipo.total, 0)
   const maiorTipo = Math.max(1, ...contagensPorTipo.map((tipo) => tipo.total))
+  const gastos = useMemo(() => {
+    const pagosPorCategoria = new Map(CATEGORIAS_GASTOS.map((categoria) => [categoria.id, 0]))
+    const previstosPorCategoria = new Map(CATEGORIAS_GASTOS.map((categoria) => [categoria.id, 0]))
+    const diasPagos = new Set(diasUltimosSete(diaSelecionado).map(({ dia }) => dia))
+    const diasPrevistos = new Set(diasProximosSete(diaSelecionado).map(({ dia }) => dia))
+
+    for (const pagina of paginas ?? []) {
+      if (pagina.lixeira || tipoDaPagina(pagina) !== 'valor' || pagina.valor?.modo !== 'gastos') continue
+      for (const lancamento of pagina.valor.lancamentos ?? []) {
+        const total = Number(lancamento.valor)
+        if (!Number.isFinite(total) || total <= 0) continue
+        const categoria = categoriaGasto(lancamento.categoria ?? pagina.valor.categoria).id
+        const centavos = Math.round(total * 100)
+        if (lancamento.pagoEm && diasPagos.has(lancamento.pagoEm)) {
+          pagosPorCategoria.set(categoria, pagosPorCategoria.get(categoria) + centavos)
+        } else if (lancamento.tipo === 'conta' && !lancamento.pagoEm && diasPrevistos.has(lancamento.data)) {
+          previstosPorCategoria.set(categoria, previstosPorCategoria.get(categoria) + centavos)
+        }
+      }
+    }
+
+    const resumir = (totais) => CATEGORIAS_GASTOS.map((categoria) => ({
+      ...categoria,
+      centavos: totais.get(categoria.id) ?? 0,
+    }))
+    const pagos = resumir(pagosPorCategoria)
+    const previstos = resumir(previstosPorCategoria)
+    const totalPagoCentavos = pagos.reduce((soma, categoria) => soma + categoria.centavos, 0)
+    const totalPrevistoCentavos = previstos.reduce((soma, categoria) => soma + categoria.centavos, 0)
+    return {
+      pagos,
+      previstos,
+      totalPago: totalPagoCentavos / 100,
+      totalPrevisto: totalPrevistoCentavos / 100,
+      totalPagoCentavos,
+    }
+  }, [paginas, diaSelecionado])
 
   const progresso = useMemo(() => {
     const ativas = (paginas ?? []).filter((pagina) => !pagina.lixeira)
@@ -47,6 +100,7 @@ export default function ProgressPage({ dia: diaSelecionado, onAbrirDia }) {
     const [anoSelecionado, mesSelecionado, diaDoMes] = diaSelecionado.split('-').map(Number)
     const inicioPeriodo = new Date(anoSelecionado, mesSelecionado - 1, diaDoMes - 6).getTime()
     const fimPeriodo = new Date(anoSelecionado, mesSelecionado - 1, diaDoMes + 1).getTime()
+    const diasAtivos = new Set()
     const horarios = Array.from({ length: 12 }, (_, indice) => ({
       hora: indice * 2,
       total: 0,
@@ -55,6 +109,7 @@ export default function ProgressPage({ dia: diaSelecionado, onAbrirDia }) {
     for (const pagina of ativas) {
       const diaDaNota = diaDaPagina(pagina, porId)
       if (!diaDaNota) continue
+      diasAtivos.add(diaDaNota)
       const registro = dias.get(diaDaNota) ?? { notas: 0, tarefas: 0, concluidas: 0, paginas: [] }
       registro.notas += 1
       registro.paginas.push(pagina)
@@ -93,8 +148,6 @@ export default function ProgressPage({ dia: diaSelecionado, onAbrirDia }) {
     })
     const atual = dias.get(diaSelecionado) ?? { notas: 0, tarefas: 0, concluidas: 0, paginas: [] }
     const maiorAtividade = Math.max(1, ...semana.map((dia) => dia.notas))
-    const diasAtivos = new Set(dias.keys())
-
     return {
       semana,
       atual,
@@ -188,6 +241,59 @@ export default function ProgressPage({ dia: diaSelecionado, onAbrirDia }) {
         </div>
       </section>
 
+      <section className="progresso-bloco" aria-label="Gastos por categoria">
+        <div className="progresso-bloco-cabecalho">
+          <div>
+            <h2>Gastos</h2>
+            <p>Distribuição dos gastos pagos nos últimos 7 dias</p>
+          </div>
+          <span className="progresso-gastos-totais">
+            R$ {formatarNumero(gastos.totalPago, 2)}
+          </span>
+        </div>
+        <div className="progresso-gastos-barra-segmentada" role="img" aria-label="Distribuição dos gastos pagos por categoria">
+          {gastos.pagos.filter((categoria) => categoria.centavos > 0).map((categoria) => (
+            <span
+              key={categoria.id}
+              style={{
+                backgroundColor: categoria.cor,
+                width: `${(categoria.centavos / gastos.totalPagoCentavos) * 100}%`,
+              }}
+              title={`${categoria.rotulo}: ${formatarNumero(categoria.centavos / 100, 2)} reais`}
+            />
+          ))}
+        </div>
+        <ul className="progresso-gastos-categorias">
+          {gastos.pagos.map((categoria) => (
+            <li key={categoria.id}>
+              <span className="progresso-gastos-nome">
+                <i style={{ backgroundColor: categoria.cor }} />
+                {categoria.rotulo}
+              </span>
+              <strong>R$ {formatarNumero(categoria.centavos / 100, 2)}</strong>
+              <span>
+                {gastos.totalPagoCentavos
+                  ? `${((categoria.centavos / gastos.totalPagoCentavos) * 100).toFixed(1).replace('.', ',')}%`
+                  : '0,0%'}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <section className="progresso-contas-pendentes" aria-label="Contas pendentes">
+          <div>
+            <h3>Contas pendentes · próximos 7 dias</h3>
+            <strong>R$ {formatarNumero(gastos.totalPrevisto, 2)}</strong>
+          </div>
+          <p>
+            {gastos.previstos.some((categoria) => categoria.centavos > 0)
+              ? gastos.previstos.filter((categoria) => categoria.centavos > 0)
+                .map((categoria) => `${categoria.rotulo}: R$ ${formatarNumero(categoria.centavos / 100, 2)}`)
+                .join(' · ')
+              : 'Nenhuma conta prevista.'}
+          </p>
+        </section>
+      </section>
+
       <section className="progresso-bloco" aria-label="Atividades concluídas por tipo">
         <div className="progresso-bloco-cabecalho">
           <div>
@@ -199,32 +305,28 @@ export default function ProgressPage({ dia: diaSelecionado, onAbrirDia }) {
           </span>
         </div>
 
-        {totalConcluidas === 0 ? (
-          <p className="empty">Nenhuma atividade concluída ainda.</p>
-        ) : (
-          <ul className="progresso-tipos">
-            {contagensPorTipo.map(({ tipo, total }) => {
-              const info = TIPOS_POST[tipo]
-              const largura = total ? Math.max(4, (total / maiorTipo) * 100) : 0
-              return (
-                <li className="progresso-tipo-linha" key={tipo}>
-                  <span className="progresso-tipo-rotulo">
-                    <span className="progresso-tipo-icone" aria-hidden="true">{info.icone}</span>
-                    <span className="progresso-tipo-nome">{info.rotulo}</span>
-                  </span>
-                  <span className="progresso-tipo-barra-area">
-                    <span
-                      className="progresso-tipo-barra"
-                      style={{ width: `${largura}%` }}
-                      title={`${total} ${total === 1 ? 'concluída' : 'concluídas'}`}
-                    />
-                  </span>
-                  <strong className={`progresso-tipo-total${total ? '' : ' is-vazio'}`}>{total}</strong>
-                </li>
-              )
-            })}
-          </ul>
-        )}
+        <ul className="progresso-tipos">
+          {contagensPorTipo.map(({ tipo, total }) => {
+            const info = TIPOS_POST[tipo]
+            const largura = total ? Math.max(4, (total / maiorTipo) * 100) : 0
+            return (
+              <li className="progresso-tipo-linha" key={tipo}>
+                <span className="progresso-tipo-rotulo">
+                  <span className="progresso-tipo-icone" aria-hidden="true">{info.icone}</span>
+                  <span className="progresso-tipo-nome">{info.rotulo}</span>
+                </span>
+                <span className="progresso-tipo-barra-area">
+                  <span
+                    className="progresso-tipo-barra"
+                    style={{ width: `${largura}%` }}
+                    title={`${total} ${total === 1 ? 'concluída' : 'concluídas'}`}
+                  />
+                </span>
+                <strong className={`progresso-tipo-total${total ? '' : ' is-vazio'}`}>{total}</strong>
+              </li>
+            )
+          })}
+        </ul>
       </section>
     </section>
   )

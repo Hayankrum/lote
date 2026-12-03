@@ -18,7 +18,10 @@ import { rotuloPeriodo } from '../lib/datas'
 const TITULO_TITULO = '__titulo__'
 
 export default function EditorPage({ id, onAviso }) {
-  const paginaDb = useLiveQuery(() => db.paginas.get(id), [id])
+  const paginaDb = useLiveQuery(
+    () => (id ? db.paginas.get(id) : Promise.resolve(undefined)),
+    [id]
+  )
   const [titulo, setTitulo] = useState('')
   const [icone, setIcone] = useState('')
   const [blocos, setBlocos] = useState(null)
@@ -49,9 +52,11 @@ export default function EditorPage({ id, onAviso }) {
 
   // Verifica se a página existe.
   useEffect(() => {
+    if (!id) return undefined
+
     let ativo = true
     db.paginas.get(id).then((p) => {
-      if (ativo) setEncontrada(Boolean(p))
+      if (ativo) setEncontrada({ id, existe: Boolean(p) })
     })
     return () => {
       ativo = false
@@ -298,7 +303,7 @@ export default function EditorPage({ id, onAviso }) {
 
   // ---------- Estados ----------
 
-  if (encontrada === false) {
+  if (encontrada?.id === id && !encontrada.existe) {
     return (
       <section className="page">
         <p className="empty">Página não encontrada.</p>
@@ -389,7 +394,6 @@ export default function EditorPage({ id, onAviso }) {
           <span className="pagina-tipo-badge" title={`Tipo: ${infoTipo.rotulo}`}>
             <span aria-hidden="true">{infoTipo.icone}</span> {infoTipo.rotulo}
           </span>
-
           {/* Nota e valor são marcadas manualmente. */}
           {(tipoAtual === 'nota' || tipoAtual === 'valor') && (
             <button
@@ -468,6 +472,7 @@ export default function EditorPage({ id, onAviso }) {
           {tipoAtual === 'kanban' && <KanbanView pagina={paginaDb} onAviso={onAviso} />}
         </div>
       )}
+
     </section>
   )
 }
