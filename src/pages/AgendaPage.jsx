@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../data/db'
 import { aoAlterarInicioSemana, inicioSemana } from '../services/calendario'
 import { feriadosDoAno } from '../lib/feriados'
-import { diasAgendados, rotuloPeriodo, statusAgendamento } from '../lib/datas'
-import { TIPOS_POST, iconeDaPagina, resumoPagina, tipoDaPagina } from '../lib/tipos'
+import { diasAgendados, statusAgendamento } from '../lib/datas'
+import { iconeDaPagina } from '../lib/tipos'
 
 const NOMES_MESES = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -48,6 +48,10 @@ const STATUS_AGENDA = [
   ['concluida', 'Concluído'],
 ]
 
+const ALTURA_HORA = 64
+const ALTURA_MINIMA_EVENTO = 42
+const DURACAO_PADRAO = 30
+
 function LinhaStatus({ contagem }) {
   const presentes = STATUS_AGENDA.filter(([status]) => contagem?.[status])
   if (!presentes.length) return null
@@ -72,45 +76,183 @@ function resumoStatusDia(contagem) {
     .join(' · ')
 }
 
-function QuadroEventos({ eventos, onAbrirPagina }) {
-  const porHora = Array.from({ length: 25 }, () => [])
-  for (const evento of eventos) {
-    const hora = evento.tipo === 'agendado' && !evento.horario ? 24 : new Date(evento.ts).getHours()
-    porHora[hora].push(evento)
-  }
+function minutosDoHorario(horario) {
+  const resultado = /^(\d{2}):(\d{2})$/.exec(horario || '')
+  if (!resultado) return null
+  const hora = Number(resultado[1])
+  const minuto = Number(resultado[2])
+  return hora < 24 && minuto < 60 ? hora * 60 + minuto : null
+}
+
+function CartaoEvento({ evento, onAbrirPagina, className = '' }) {
+  const status = statusAgendamento(evento.pagina, evento.prazo)
 
   return (
-    <div className="agenda-quadro">
-      {porHora.map((eventosHora, hora) => eventosHora.length > 0 && (
-        <div className="agenda-hora-linha" key={hora}>
-          <span className="agenda-hora-label">{hora === 24 ? 'Dia todo' : `${String(hora).padStart(2, '0')}:00`}</span>
-          <ul className="agenda-hora-posts">
-            {eventosHora.map((evento) => {
-              const periodo = rotuloPeriodo(evento.pagina)
-              const tipo = tipoDaPagina(evento.pagina)
-              const resumo = resumoPagina(evento.pagina)
-              const status = statusAgendamento(evento.pagina, evento.prazo)
+    <button
+      type="button"
+      className={`agenda-post agenda-post-mapa is-${status} ${className}`}
+      onClick={() => onAbrirPagina(evento.pagina.id)}
+      aria-label={`${evento.pagina.titulo || 'Sem título'}, ${evento.horario}, ${ROTULOS_STATUS[status]}`}
+    >
+      <span className="home-icone">{iconeDaPagina(evento.pagina)}</span>
+      <span className="agenda-item-texto">
+        <strong>{evento.pagina.titulo || 'Sem título'}</strong>
+        <small>{evento.horario}</small>
+      </span>
+    </button>
+  )
+}
+
+function distribuirColunas(eventos) {
+  const duracaoMinima = (ALTURA_MINIMA_EVENTO / ALTURA_HORA) * 60
+  const intervalos = eventos.map((evento) => {
+    const inicio = minutosDoHorario(evento.horario)
+    const fim = minutosDoHorario(evento.pagina.horaFim)
+    const duracao = fim !== null && fim > inicio ? fim - inicio : DURACAO_PADRAO
+    return {
+      evento,
+      inicio,
+      duracao,
+      fimVisual: inicio + Math.max(duracao, duracaoMinima),
+    }
+  }).sort((a, b) => a.inicio - b.inicio || a.fimVisual - b.fimVisual)
+
+  const posicionados = []
+  let grupo = []
+  let fimGrupo = -Infinity
+
+  function concluirGrupo() {
+    if (!grupo.length) return
+    const finsColunas = []
+    const atribuidos = grupo.map((intervalo) => {
+      let coluna = finsColunas.findIndex((fim) => fim <= intervalo.inicio)
+      if (coluna === -1) coluna = finsColunas.length
+      finsColunas[coluna] = intervalo.fimVisual
+      return { intervalo, coluna }
+    })
+    for (const item of atribuidos) {
+      posicionados.push({ ...item, colunas: finsColunas.length })
+    }
+    grupo = []
+    fimGrupo = -Infinity
+  }
+
+  for (const intervalo of intervalos) {
+    if (grupo.length && intervalo.inicio >= fimGrupo) concluirGrupo()
+    grupo.push(intervalo)
+    fimGrupo = Math.max(fimGrupo, intervalo.fimVisual)
+  }
+  concluirGrupo()
+  return posicionados
+}
+
+function MapaHoras({ data, eventos, onAbrirPagina }) {
+  const [agora, setAgora] = useState(() => new Date())
+  const hoje = chaveDia(agora.getTime())
+  const intervalos = distribuirColunas(eventos)
+
+  let inicioHora = 24
+  let fimHora = -1
+  for (const evento of eventos) {
+    const minuto = minutosDoHorario(evento.horario)
+    if (minuto === null) continue
+    inicioHora = Math.min(inicioHora, Math.floor(minuto / 60))
+    fimHora = Math.max(fimHora, Math.floor(minuto / 60) + 1)
+  }
+  if (inicioHora > fimHora) {
+    if (data === hoje) {
+      inicioHora = Math.max(0, agora.getHours() - 1)
+      fimHora = Math.min(24, agora.getHours() + 4)
+    } else {
+      inicioHora = 7
+      fimHora = 20
+    }
+  }
+  inicioHora = Math.max(0, inicioHora - 1)
+  fimHora = Math.min(24, Math.max(fimHora, inicioHora + 3))
+  const horas = Array.from({ length: fimHora - inicioHora + 1 }, (_, indice) => inicioHora + indice)
+  const altura = horas.length * ALTURA_HORA
+  const colunas = Math.max(1, ...intervalos.map((item) => item.colunas))
+  const minutoAgora = agora.getHours() * 60 + agora.getMinutes()
+  const posicaoAgora = data === hoje
+    ? ((minutoAgora - inicioHora * 60) / 60) * ALTURA_HORA
+    : null
+  const viewportRef = useRef(null)
+  const dataRoladaRef = useRef(null)
+
+  useEffect(() => {
+    if (data !== hoje) return undefined
+    const intervalo = window.setInterval(() => setAgora(new Date()), 60_000)
+    return () => window.clearInterval(intervalo)
+  }, [data, hoje])
+
+  useEffect(() => {
+    const viewport = viewportRef.current
+    if (!viewport || dataRoladaRef.current === data) return
+    dataRoladaRef.current = data
+    const destino = posicaoAgora === null
+      ? 0
+      : posicaoAgora + 12 - viewport.clientHeight * 0.4
+    viewport.scrollTop = Math.max(0, Math.min(destino, viewport.scrollHeight - viewport.clientHeight))
+  }, [data, posicaoAgora])
+
+  return (
+    <div className="agenda-mapa-horas">
+      <div className="agenda-mapa-viewport" ref={viewportRef}>
+        <div
+          className="agenda-mapa-trilho"
+          style={{ height: altura + 24, '--agenda-colunas': String(colunas) }}
+        >
+          <div className="agenda-mapa-regua">
+            {horas.map((hora, indice) => (
+              <span
+                key={hora}
+                className="agenda-mapa-hora"
+                style={{ top: indice * ALTURA_HORA + 12 }}
+              >
+                {`${String(hora % 24).padStart(2, '0')}:00`}
+              </span>
+            ))}
+          </div>
+          <div className="agenda-mapa-eventos">
+            {posicaoAgora !== null && posicaoAgora >= 0 && posicaoAgora <= altura && (
+              <span
+                className="agenda-mapa-agora"
+                style={{ top: posicaoAgora + 12 }}
+                aria-label="Hora atual"
+              />
+            )}
+            {intervalos.map(({ intervalo, coluna, colunas: totalColunas }) => {
+              const inicio = minutosDoHorario(intervalo.evento.horario) ?? 0
+              const topo = ((inicio - inicioHora * 60) / 60) * ALTURA_HORA + 12
+              const alturaEvento = Math.max(
+                (intervalo.duracao / 60) * ALTURA_HORA,
+                ALTURA_MINIMA_EVENTO,
+              )
               return (
-                <li key={`${evento.pagina.id}-${evento.tipo}-${evento.ts}`}>
-                  <button
-                    type="button"
-                    className={`agenda-post is-${status}`}
-                    onClick={() => onAbrirPagina(evento.pagina.id)}
-                  >
-                    <span className="home-icone">{iconeDaPagina(evento.pagina)}</span>
-                    <span className="agenda-item-texto">
-                      <strong>{evento.pagina.titulo || 'Sem título'}</strong>
-                      <small>{[resumo, periodo].filter(Boolean).join(' · ')}</small>
-                    </span>
-                    {tipo !== 'nota' && <span className="agenda-badge">{TIPOS_POST[tipo].rotulo}</span>}
-                    <span className={`agenda-badge is-${status}`}>{ROTULOS_STATUS[status]}</span>
-                  </button>
-                </li>
+                <div
+                  key={`${intervalo.evento.pagina.id}-${intervalo.evento.dia}`}
+                  className="agenda-mapa-evento"
+                  style={{
+                    top: topo,
+                    height: alturaEvento,
+                    '--agenda-coluna': String(coluna),
+                    '--agenda-total-colunas': String(totalColunas),
+                  }}
+                >
+                  <CartaoEvento
+                    evento={intervalo.evento}
+                    onAbrirPagina={onAbrirPagina}
+                  />
+                </div>
               )
             })}
-          </ul>
+            {eventos.length === 0 && (
+              <p className="agenda-mapa-vazio">Nenhum agendamento neste dia.</p>
+            )}
+          </div>
         </div>
-      ))}
+      </div>
     </div>
   )
 }
@@ -166,15 +308,21 @@ export default function AgendaPage({ diaSelecionado, onSelecionarDia, onAbrirPag
       if (pagina.lixeira) continue
 
       for (const dia of diasAgendados(pagina, primeiroDia, ultimoDia)) {
-        const horario = pagina.repeticao || pagina.diasSelecionados
+        const horarioConfigurado = pagina.repeticao || pagina.diasSelecionados
           ? pagina.horaInicio || pagina.horaFim || ''
           : dia === pagina.dataInicio
             ? pagina.horaInicio
             : dia === pagina.dataFim ? pagina.horaFim : ''
-        const ts = new Date(`${dia}T${horario || '00:00'}`).getTime()
+        const dataCriacao = new Date(pagina.criadaEm)
+        const horarioMapa = horarioConfigurado || (
+          Number.isNaN(dataCriacao.getTime())
+            ? '00:00'
+            : `${String(dataCriacao.getHours()).padStart(2, '0')}:${String(dataCriacao.getMinutes()).padStart(2, '0')}`
+        )
+        const ts = new Date(`${dia}T${horarioMapa}`).getTime()
         // Sem horário, o prazo só vence ao fim do dia.
-        const prazo = horario ? ts : new Date(`${dia}T23:59:59.999`).getTime()
-        lista.push({ pagina, dia, tipo: 'agendado', horario, ts, prazo })
+        const prazo = horarioConfigurado ? ts : new Date(`${dia}T23:59:59.999`).getTime()
+        lista.push({ pagina, dia, tipo: 'agendado', horario: horarioMapa, ts, prazo })
       }
     }
     return lista
@@ -517,11 +665,7 @@ export default function AgendaPage({ diaSelecionado, onSelecionarDia, onAbrirPag
           </span>
         </div>
 
-        {doDia.length === 0 ? (
-          <p className="empty">Nenhum agendamento neste dia.</p>
-        ) : (
-          <QuadroEventos eventos={doDia} onAbrirPagina={onAbrirPagina} />
-        )}
+        <MapaHoras data={diaSelecionado} eventos={doDia} onAbrirPagina={onAbrirPagina} />
       </section>
       ) : (
         <section className="agenda-bloco agenda-dia-lista" aria-label={`Agendamentos ${rotuloPeriodoAgenda}`}>
@@ -550,7 +694,7 @@ export default function AgendaPage({ diaSelecionado, onSelecionarDia, onAbrirPag
                     {eventosDia.length} {eventosDia.length === 1 ? 'agendamento' : 'agendamentos'}
                   </span>
                 </div>
-                <QuadroEventos eventos={eventosDia} onAbrirPagina={onAbrirPagina} />
+                <MapaHoras data={dia} eventos={eventosDia} onAbrirPagina={onAbrirPagina} />
               </section>
             )
           })}

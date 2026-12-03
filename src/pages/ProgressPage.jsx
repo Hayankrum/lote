@@ -97,15 +97,7 @@ export default function ProgressPage({ dia: diaSelecionado, onAbrirDia }) {
     const ativas = (paginas ?? []).filter((pagina) => !pagina.lixeira)
     const porId = new Map(ativas.map((pagina) => [pagina.id, pagina]))
     const dias = new Map()
-    const [anoSelecionado, mesSelecionado, diaDoMes] = diaSelecionado.split('-').map(Number)
-    const inicioPeriodo = new Date(anoSelecionado, mesSelecionado - 1, diaDoMes - 6).getTime()
-    const fimPeriodo = new Date(anoSelecionado, mesSelecionado - 1, diaDoMes + 1).getTime()
     const diasAtivos = new Set()
-    const horarios = Array.from({ length: 12 }, (_, indice) => ({
-      hora: indice * 2,
-      total: 0,
-    }))
-
     for (const pagina of ativas) {
       const diaDaNota = diaDaPagina(pagina, porId)
       if (!diaDaNota) continue
@@ -125,14 +117,6 @@ export default function ProgressPage({ dia: diaSelecionado, onAbrirDia }) {
       }
       dias.set(diaDaNota, registro)
 
-      const eventos = pagina.atualizadaEm === pagina.criadaEm
-        ? [pagina.criadaEm]
-        : [pagina.criadaEm, pagina.atualizadaEm]
-      for (const timestamp of eventos) {
-        if (timestamp < inicioPeriodo || timestamp >= fimPeriodo) continue
-        const indice = Math.floor(new Date(timestamp).getHours() / 2)
-        horarios[indice].total += 1
-      }
     }
 
     const semana = Array.from({ length: 7 }, (_, index) => {
@@ -152,8 +136,6 @@ export default function ProgressPage({ dia: diaSelecionado, onAbrirDia }) {
       semana,
       atual,
       maiorAtividade,
-      horarios,
-      maiorHorario: Math.max(1, ...horarios.map((horario) => horario.total)),
       sequencia: sequenciaAtual(diasAtivos, diaSelecionado),
     }
   }, [paginas, diaSelecionado])
@@ -212,33 +194,39 @@ export default function ProgressPage({ dia: diaSelecionado, onAbrirDia }) {
         </div>
       </section>
 
-      <section className="progresso-bloco">
+      <section className="progresso-bloco" aria-label="Atividades concluídas por tipo">
         <div className="progresso-bloco-cabecalho">
           <div>
-            <h2>Atividade por horário</h2>
-            <p>Criações e edições · últimos 7 dias</p>
+            <h2>Atividades concluídas</h2>
+            <p>Registros por tipo</p>
           </div>
+          <span className="count">
+            {totalConcluidas} {totalConcluidas === 1 ? 'concluída' : 'concluídas'}
+          </span>
         </div>
-        <div className="progresso-horarios" role="list" aria-label="Atividade por faixa de duas horas nos últimos sete dias">
-          {progresso.horarios.map(({ hora, total }) => {
-            const altura = total ? Math.max(8, (total / progresso.maiorHorario) * 100) : 0
+
+        <ul className="progresso-tipos">
+          {contagensPorTipo.map(({ tipo, total }) => {
+            const info = TIPOS_POST[tipo]
+            const largura = total ? Math.max(4, (total / maiorTipo) * 100) : 0
             return (
-              <div
-                className="progresso-horario"
-                key={hora}
-                role="listitem"
-                aria-label={`${String(hora).padStart(2, '0')} horas: ${total} ${total === 1 ? 'atividade' : 'atividades'}`}
-                title={`${total} ${total === 1 ? 'atividade' : 'atividades'} entre ${String(hora).padStart(2, '0')}:00 e ${String(hora + 2).padStart(2, '0')}:00`}
-              >
-                <span className="progresso-horario-area">
-                  <span className="progresso-horario-barra" style={{ height: `${altura}%` }} />
+              <li className="progresso-tipo-linha" key={tipo}>
+                <span className="progresso-tipo-rotulo">
+                  <span className="progresso-tipo-icone" aria-hidden="true">{info.icone}</span>
+                  <span className="progresso-tipo-nome">{info.rotulo}</span>
                 </span>
-                <strong>{total}</strong>
-                <span>{String(hora).padStart(2, '0')}</span>
-              </div>
+                <span className="progresso-tipo-barra-area">
+                  <span
+                    className="progresso-tipo-barra"
+                    style={{ width: `${largura}%` }}
+                    title={`${total} ${total === 1 ? 'concluída' : 'concluídas'}`}
+                  />
+                </span>
+                <strong className={`progresso-tipo-total${total ? '' : ' is-vazio'}`}>{total}</strong>
+              </li>
             )
           })}
-        </div>
+        </ul>
       </section>
 
       <section className="progresso-bloco" aria-label="Gastos por categoria">
@@ -294,40 +282,6 @@ export default function ProgressPage({ dia: diaSelecionado, onAbrirDia }) {
         </section>
       </section>
 
-      <section className="progresso-bloco" aria-label="Atividades concluídas por tipo">
-        <div className="progresso-bloco-cabecalho">
-          <div>
-            <h2>Atividades concluídas</h2>
-            <p>Registros por tipo</p>
-          </div>
-          <span className="count">
-            {totalConcluidas} {totalConcluidas === 1 ? 'concluída' : 'concluídas'}
-          </span>
-        </div>
-
-        <ul className="progresso-tipos">
-          {contagensPorTipo.map(({ tipo, total }) => {
-            const info = TIPOS_POST[tipo]
-            const largura = total ? Math.max(4, (total / maiorTipo) * 100) : 0
-            return (
-              <li className="progresso-tipo-linha" key={tipo}>
-                <span className="progresso-tipo-rotulo">
-                  <span className="progresso-tipo-icone" aria-hidden="true">{info.icone}</span>
-                  <span className="progresso-tipo-nome">{info.rotulo}</span>
-                </span>
-                <span className="progresso-tipo-barra-area">
-                  <span
-                    className="progresso-tipo-barra"
-                    style={{ width: `${largura}%` }}
-                    title={`${total} ${total === 1 ? 'concluída' : 'concluídas'}`}
-                  />
-                </span>
-                <strong className={`progresso-tipo-total${total ? '' : ' is-vazio'}`}>{total}</strong>
-              </li>
-            )
-          })}
-        </ul>
-      </section>
     </section>
   )
 }
