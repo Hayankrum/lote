@@ -14,6 +14,11 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'prompt',
+      devOptions: {
+        enabled: true,
+        type: 'module',
+        navigateFallback: 'index.html',
+      },
       includeAssets: ['favicon.ico', 'nova-icon.svg', 'apple-touch-icon-180x180.png'],
       manifest: {
         name: 'Nova',
