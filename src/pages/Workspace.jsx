@@ -312,6 +312,15 @@ export default function Workspace({ session, onLogout }) {
       <nav className="mobile-nav" aria-label="Navegação rápida">
         <button
           type="button"
+          className="mobile-nav-destaque"
+          aria-label="Alternar barra lateral"
+          title="Alternar barra lateral"
+          onClick={alternarSidebar}
+        >
+          <IconeMenu />
+        </button>
+        <button
+          type="button"
           className={`mobile-nav-item ${rotaAtiva === CAMINHOS.inicio ? 'is-ativo' : ''}`}
           aria-current={rotaAtiva === CAMINHOS.inicio ? 'page' : undefined}
           onClick={() => navegar(CAMINHOS.inicio)}
@@ -321,21 +330,21 @@ export default function Workspace({ session, onLogout }) {
         </button>
         <button
           type="button"
-          className="mobile-nav-novo"
-          aria-label="Criar nova página"
-          title="Criar nova página"
-          onClick={() => novaPagina()}
-        >
-          <IconeMais />
-        </button>
-        <button
-          type="button"
           className={`mobile-nav-item ${rotaAtiva === CAMINHOS.agenda ? 'is-ativo' : ''}`}
           aria-current={rotaAtiva === CAMINHOS.agenda ? 'page' : undefined}
           onClick={() => navegar(CAMINHOS.agenda)}
         >
           <IconeAgenda />
           <span>Agenda</span>
+        </button>
+        <button
+          type="button"
+          className="mobile-nav-destaque"
+          aria-label="Criar nova página"
+          title="Criar nova página"
+          onClick={() => novaPagina()}
+        >
+          <IconeMais />
         </button>
       </nav>
 

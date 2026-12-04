@@ -1996,7 +1996,7 @@ kbd {
   }
   .mobile-nav-item svg { width: 18px; height: 18px; }
   .mobile-nav-item.is-ativo { color: var(--texto); background: var(--bg-cinza); }
-  .mobile-nav-novo {
+  .mobile-nav-destaque {
     display: grid;
     place-items: center;
     width: 40px;
@@ -2005,8 +2005,8 @@ kbd {
     background: var(--btn-bg);
     color: var(--btn-texto);
   }
-  .mobile-nav-novo:hover { background: var(--btn-hover); }
-  .mobile-nav-novo svg { width: 21px; height: 21px; }
+  .mobile-nav-destaque:hover { background: var(--btn-hover); }
+  .mobile-nav-destaque svg { width: 21px; height: 21px; }
   .conteudo { padding-bottom: 76px; }
   .toast { bottom: calc(76px + env(safe-area-inset-bottom)); }
 
