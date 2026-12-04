@@ -17,6 +17,7 @@ import {
   IconeLua,
   IconeMais,
   IconeMenu,
+  IconeProgresso,
   IconeSol,
 } from '../components/Icones'
 import ConfirmDialog from '../components/ConfirmDialog'
@@ -63,11 +64,10 @@ export default function Workspace({ session, onLogout }) {
     [CAMINHOS.configuracoes]: 'Ajustes',
   }
   const [rota, navegar] = useRota()
-  const [diaSelecionadoSalvo, setDiaSelecionadoSalvo] = useState(() => {
+  const [diaAgendaSelecionado, setDiaAgendaSelecionado] = useState(() => {
     const diaNaRota = diaDaRota(window.location.pathname)
     if (diaNaRota) return diaNaRota
-    const salvo = localStorage.getItem('nova-dia-selecionado')
-    return ehChaveDia(salvo) ? salvo : chaveDia()
+    return chaveDia()
   })
   const [sidebarAberta, setSidebarAberta] = useState(
     () => window.innerWidth > 860 && localStorage.getItem('nova-sidebar') !== 'fechada'
@@ -138,7 +138,8 @@ export default function Workspace({ session, onLogout }) {
   const idPagina = idDaPaginaNaRota(rota)
   const idDoEditor = idPagina
   const diaNaRota = diaDaRota(rota)
-  const diaSelecionado = diaNaRota ?? diaSelecionadoSalvo
+  const diaHoje = chaveDia()
+  const diaSelecionado = diaNaRota ?? diaAgendaSelecionado
   const rotaAtiva = idPagina
     ? CAMINHOS.pagina
     : diaNaRota
@@ -195,8 +196,7 @@ export default function Workspace({ session, onLogout }) {
 
   function selecionarDia(dia) {
     if (!ehChaveDia(dia)) return
-    localStorage.setItem('nova-dia-selecionado', dia)
-    setDiaSelecionadoSalvo(dia)
+    setDiaAgendaSelecionado(dia)
   }
 
   async function novaPagina(parentId = '') {
@@ -224,7 +224,7 @@ export default function Workspace({ session, onLogout }) {
 
   const propsPorPagina = {
     [HomePage]: {
-      dia: diaSelecionado,
+      dia: diaHoje,
       onAbrirPagina: (id) => navegar(caminhoPagina(id)),
       onNovaPagina: () => novaPagina(),
     },
@@ -247,7 +247,7 @@ export default function Workspace({ session, onLogout }) {
       onNovaPagina: () => novaPagina(),
     },
     [ROTAS_APP[CAMINHOS.progresso].pagina]: {
-      dia: diaSelecionado,
+      dia: diaHoje,
       onAbrirDia: (dia) => {
         selecionarDia(dia)
         navegar(caminhoDia(dia))
@@ -336,6 +336,15 @@ export default function Workspace({ session, onLogout }) {
         >
           <IconeAgenda />
           <span>Agenda</span>
+        </button>
+        <button
+          type="button"
+          className={`mobile-nav-item ${rotaAtiva === CAMINHOS.progresso ? 'is-ativo' : ''}`}
+          aria-current={rotaAtiva === CAMINHOS.progresso ? 'page' : undefined}
+          onClick={() => navegar(CAMINHOS.progresso)}
+        >
+          <IconeProgresso />
+          <span>Progresso</span>
         </button>
         <button
           type="button"
