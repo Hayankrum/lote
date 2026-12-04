@@ -460,6 +460,8 @@ kbd {
 
 .sidebar-backdrop { display: none; }
 
+.mobile-nav { display: none; }
+
 .sidebar-topo { padding: 8px 10px 2px; }
 
 .workspace-btn {
@@ -1964,6 +1966,50 @@ kbd {
 /* ---------- Responsivo ---------- */
 
 @media (max-width: 860px) {
+  .mobile-nav {
+    position: fixed;
+    z-index: 60;
+    left: 50%;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px;
+    border: 1px solid var(--borda);
+    border-radius: 18px;
+    background: var(--bg);
+    box-shadow: var(--sombra);
+    transform: translateX(-50%);
+  }
+  .mobile-nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 58px;
+    height: 44px;
+    border-radius: 12px;
+    color: var(--texto-suave);
+    font-size: 10px;
+    font-weight: 500;
+  }
+  .mobile-nav-item svg { width: 18px; height: 18px; }
+  .mobile-nav-item.is-ativo { color: var(--texto); background: var(--bg-cinza); }
+  .mobile-nav-novo {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 13px;
+    background: var(--btn-bg);
+    color: var(--btn-texto);
+  }
+  .mobile-nav-novo:hover { background: var(--btn-hover); }
+  .mobile-nav-novo svg { width: 21px; height: 21px; }
+  .conteudo { padding-bottom: 76px; }
+  .toast { bottom: calc(76px + env(safe-area-inset-bottom)); }
+
   .workspace.sidebar-fecha .sidebar,
   .workspace.sidebar-aberta .sidebar {
     display: flex;

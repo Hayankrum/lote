@@ -8,7 +8,17 @@ import { useSync } from '../hooks/useSync'
 import { definirTema, temaAtual } from '../services/tema'
 import { chaveDia, ehChaveDia, rotuloDia } from '../lib/datas'
 import { iconeDaPagina, tipoDaPagina } from '../lib/tipos'
-import { IconeBusca, IconeEstrela, IconeLixeira, IconeLua, IconeMenu, IconeSol } from '../components/Icones'
+import {
+  IconeAgenda,
+  IconeBusca,
+  IconeEstrela,
+  IconeInicio,
+  IconeLixeira,
+  IconeLua,
+  IconeMais,
+  IconeMenu,
+  IconeSol,
+} from '../components/Icones'
 import ConfirmDialog from '../components/ConfirmDialog'
 import SearchModal from '../components/SearchModal'
 import CreateNoteModal from '../components/CreateNoteModal'
@@ -298,6 +308,36 @@ export default function Workspace({ session, onLogout }) {
         onAviso={avisar}
       />
       <div className="sidebar-backdrop" onClick={fecharSidebar} />
+
+      <nav className="mobile-nav" aria-label="Navegação rápida">
+        <button
+          type="button"
+          className={`mobile-nav-item ${rotaAtiva === CAMINHOS.inicio ? 'is-ativo' : ''}`}
+          aria-current={rotaAtiva === CAMINHOS.inicio ? 'page' : undefined}
+          onClick={() => navegar(CAMINHOS.inicio)}
+        >
+          <IconeInicio />
+          <span>Início</span>
+        </button>
+        <button
+          type="button"
+          className="mobile-nav-novo"
+          aria-label="Criar nova página"
+          title="Criar nova página"
+          onClick={() => novaPagina()}
+        >
+          <IconeMais />
+        </button>
+        <button
+          type="button"
+          className={`mobile-nav-item ${rotaAtiva === CAMINHOS.agenda ? 'is-ativo' : ''}`}
+          aria-current={rotaAtiva === CAMINHOS.agenda ? 'page' : undefined}
+          onClick={() => navegar(CAMINHOS.agenda)}
+        >
+          <IconeAgenda />
+          <span>Agenda</span>
+        </button>
+      </nav>
 
       <div className="workspace-main">
         <header className="topbar">
