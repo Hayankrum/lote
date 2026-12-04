@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import EmojiPicker from './EmojiPicker'
 import { chaveDia } from '../lib/datas'
 import { aoAlterarInicioSemana, inicioSemana } from '../services/calendario'
-import { ORDEM_TIPOS, TIPOS_POST } from '../lib/tipos'
+import { ORDEM_TIPOS, TIPOS_POST, tipoDaPagina } from '../lib/tipos'
 import { CATEGORIAS_GASTOS } from '../lib/gastos'
 
 const NOMES_DIAS_CURTOS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
@@ -28,22 +28,28 @@ function rotuloData(data) {
   return new Date(`${data}T12:00:00`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })
 }
 
-export default function CreateNoteModal({ onFechar, onConfirmar }) {
+export default function CreateNoteModal({ onFechar, onConfirmar, paginaInicial }) {
   const hoje = chaveDia()
-  const [tipo, setTipo] = useState(null)
-  const [titulo, setTitulo] = useState('')
-  const [icone, setIcone] = useState('')
+  const dataInicial = paginaInicial?.dataInicio
+    ?? paginaInicial?.dia
+    ?? (paginaInicial ? chaveDia(paginaInicial.criadaEm) : hoje)
+  const [tipo, setTipo] = useState(paginaInicial ? tipoDaPagina(paginaInicial) : null)
+  const [titulo, setTitulo] = useState(paginaInicial?.titulo ?? '')
+  const [icone, setIcone] = useState(paginaInicial?.icone ?? '')
   const [categoria, setCategoria] = useState('outros')
-  const [quando, setQuando] = useState('hoje')
-  const [diasSelecionados, setDiasSelecionados] = useState([])
-  const [mesCalendario, setMesCalendario] = useState(hoje)
+  const [quando, setQuando] = useState(
+    paginaInicial?.repeticao ? 'repetir' : Array.isArray(paginaInicial?.diasSelecionados) ? 'dias' : paginaInicial ? 'data' : 'hoje'
+  )
+  const [diasSelecionados, setDiasSelecionados] = useState(paginaInicial?.diasSelecionados ?? [])
+  const [mesCalendario, setMesCalendario] = useState(paginaInicial?.diasSelecionados?.[0] ?? dataInicial)
   const [diaInicioSemana, setDiaInicioSemana] = useState(inicioSemana)
-  const [frequencia, setFrequencia] = useState('semanal')
-  const [intervalo, setIntervalo] = useState(1)
-  const [dataFimRepeticao, setDataFimRepeticao] = useState('')
-  const [dataPersonalizada, setDataPersonalizada] = useState('')
-  const [horaInicio, setHoraInicio] = useState('')
-  const [horaFim, setHoraFim] = useState('')
+  const [frequencia, setFrequencia] = useState(paginaInicial?.repeticao?.frequencia ?? 'semanal')
+  const [intervalo, setIntervalo] = useState(paginaInicial?.repeticao?.intervalo ?? 1)
+  const [dataFimRepeticao, setDataFimRepeticao] = useState(paginaInicial?.repeticao?.ate ?? '')
+  const [dataPersonalizada, setDataPersonalizada] = useState(paginaInicial ? dataInicial : '')
+  const [dataFimPeriodo, setDataFimPeriodo] = useState(paginaInicial?.dataFim ?? '')
+  const [horaInicio, setHoraInicio] = useState(paginaInicial?.horaInicio ?? '')
+  const [horaFim, setHoraFim] = useState(paginaInicial?.horaFim ?? '')
   const [descricao, setDescricao] = useState('')
   const [pickerAberto, setPickerAberto] = useState(false)
   const [erro, setErro] = useState('')
@@ -77,13 +83,17 @@ export default function CreateNoteModal({ onFechar, onConfirmar }) {
   useEffect(() => {
     function aoTeclar(evento) {
       if (evento.key !== 'Escape' || salvando) return
+      if (paginaInicial) {
+        onFechar()
+        return
+      }
       // No passo 2, Esc volta para a escolha de tipo; no passo 1, fecha.
       if (tipo) setTipo(null)
       else onFechar()
     }
     window.addEventListener('keydown', aoTeclar)
     return () => window.removeEventListener('keydown', aoTeclar)
-  }, [onFechar, salvando, tipo])
+  }, [onFechar, paginaInicial, salvando, tipo])
 
   useEffect(() => aoAlterarInicioSemana(() => setDiaInicioSemana(inicioSemana())), [])
 
@@ -95,7 +105,7 @@ export default function CreateNoteModal({ onFechar, onConfirmar }) {
 
   async function enviar(evento) {
     evento.preventDefault()
-    if (!titulo.trim()) {
+    if (!paginaInicial && !titulo.trim()) {
       setErro('Informe um título para o post.')
       return
     }
@@ -115,9 +125,36 @@ export default function CreateNoteModal({ onFechar, onConfirmar }) {
       setErro('A data final da repetição precisa ser posterior ao início.')
       return
     }
+    if (quando === 'data' && !dataPersonalizada) {
+      setErro('Informe a data do post.')
+      return
+    }
+    if (quando === 'data' && dataFimPeriodo && dataFimPeriodo < dataPersonalizada) {
+      setErro('A data final precisa ser posterior à data inicial.')
+      return
+    }
 
     setErro('')
     setSalvando(true)
+    if (paginaInicial) {
+      try {
+        await onConfirmar({
+          dataInicio: quando === 'dias' ? diasSelecionados[0] : quando === 'hoje' ? hoje : dataPersonalizada || hoje,
+          dataFim: quando === 'data' ? dataFimPeriodo || null : null,
+          diasSelecionados: quando === 'dias' ? diasSelecionados : null,
+          repeticao: quando === 'repetir'
+            ? { frequencia, intervalo, ate: dataFimRepeticao }
+            : null,
+          horaInicio,
+          horaFim,
+        })
+      } catch (error) {
+        setErro(error.message || 'Não foi possível atualizar o agendamento.')
+        setSalvando(false)
+      }
+      return
+    }
+
     const dataInicio = quando === 'dias'
       ? diasSelecionados[0]
       : quando === 'hoje' ? hoje : dataPersonalizada || hoje
@@ -143,7 +180,7 @@ export default function CreateNoteModal({ onFechar, onConfirmar }) {
     }
   }
 
-  const mesRotulo = new Date(`${mesCalendario}-01T12:00:00`).toLocaleDateString('pt-BR', {
+  const mesRotulo = dataDoMes(mesCalendario, 0).toLocaleDateString('pt-BR', {
     month: 'long',
     year: 'numeric',
   })
@@ -196,58 +233,67 @@ export default function CreateNoteModal({ onFechar, onConfirmar }) {
         className="modal nota-modal"
         role="dialog"
         aria-modal="true"
-        aria-label={`Criar ${infoTipo.rotulo.toLowerCase()}`}
+        aria-label={paginaInicial ? 'Editar data e horário' : `Criar ${infoTipo.rotulo.toLowerCase()}`}
         onMouseDown={(evento) => evento.stopPropagation()}
       >
         <form onSubmit={enviar}>
           <div className="nota-modal-corpo">
-            <div className="nota-tipo-linha">
-              <button
-                type="button"
-                className="button-link nota-voltar-tipo"
-                disabled={salvando}
-                onClick={() => setTipo(null)}
-              >
-                ← Tipo
-              </button>
-              <span className="nota-tipo-atual">
-                <span aria-hidden="true">{infoTipo.icone}</span> {infoTipo.rotulo}
-              </span>
-            </div>
-            <div className="nota-titulo-linha">
-              <div className="nota-icone-wrap">
-                <button
-                  type="button"
-                  className="nota-icone"
-                  aria-label="Escolher ícone"
-                  aria-expanded={pickerAberto}
-                  onClick={() => setPickerAberto((aberto) => !aberto)}
-                >
-                  {icone || '😊'}
-                </button>
-                {pickerAberto && (
-                  <EmojiPicker
-                    comRemover={Boolean(icone)}
-                    onEscolher={(valor) => {
-                      setIcone(valor)
-                      setPickerAberto(false)
-                    }}
+            {paginaInicial ? (
+              <header className="tipo-modal-topo">
+                <h2>Editar data e horário</h2>
+                <p>{paginaInicial.titulo || 'Sem título'}</p>
+              </header>
+            ) : (
+              <>
+                <div className="nota-tipo-linha">
+                  <button
+                    type="button"
+                    className="button-link nota-voltar-tipo"
+                    disabled={salvando}
+                    onClick={() => setTipo(null)}
+                  >
+                    ← Tipo
+                  </button>
+                  <span className="nota-tipo-atual">
+                    <span aria-hidden="true">{infoTipo.icone}</span> {infoTipo.rotulo}
+                  </span>
+                </div>
+                <div className="nota-titulo-linha">
+                  <div className="nota-icone-wrap">
+                    <button
+                      type="button"
+                      className="nota-icone"
+                      aria-label="Escolher ícone"
+                      aria-expanded={pickerAberto}
+                      onClick={() => setPickerAberto((aberto) => !aberto)}
+                    >
+                      {icone || '😊'}
+                    </button>
+                    {pickerAberto && (
+                      <EmojiPicker
+                        comRemover={Boolean(icone)}
+                        onEscolher={(valor) => {
+                          setIcone(valor)
+                          setPickerAberto(false)
+                        }}
+                      />
+                    )}
+                  </div>
+                  <input
+                    autoFocus
+                    required
+                    className="nota-titulo-input"
+                    maxLength={400}
+                    value={titulo}
+                    placeholder={PLACEHOLDER_TIPO[tipo] ?? 'O que vai acontecer?'}
+                    aria-label="Título"
+                    onChange={(evento) => setTitulo(evento.target.value)}
                   />
-                )}
-              </div>
-              <input
-                autoFocus
-                required
-                className="nota-titulo-input"
-                maxLength={400}
-                value={titulo}
-                placeholder={PLACEHOLDER_TIPO[tipo] ?? 'O que vai acontecer?'}
-                aria-label="Título"
-                onChange={(evento) => setTitulo(evento.target.value)}
-              />
-            </div>
+                </div>
+              </>
+            )}
 
-            {tipo === 'valor' && (
+            {!paginaInicial && tipo === 'valor' && (
               <label className="campo">
                 Tipo de gasto
                 <select
@@ -266,11 +312,13 @@ export default function CreateNoteModal({ onFechar, onConfirmar }) {
             <fieldset className="nota-quando">
               <legend>Quando</legend>
               <div className="segmentado nota-opcoes-quando" role="group" aria-label="Quando vai acontecer?">
-                {[
+                {(paginaInicial
+                  ? [['data', 'Uma data'], ['dias', 'Dias'], ['repetir', 'Repetir']]
+                  : [
                   ['hoje', 'Hoje'],
                   ['dias', 'Dias'],
                   ['repetir', 'Repetir'],
-                ].map(([valor, rotulo]) => (
+                  ]).map(([valor, rotulo]) => (
                   <button
                     key={valor}
                     type="button"
@@ -286,6 +334,29 @@ export default function CreateNoteModal({ onFechar, onConfirmar }) {
                 ))}
               </div>
             </fieldset>
+
+            {quando === 'data' && (
+              <div className="nota-campos-grade">
+                <label className="campo">
+                  Data
+                  <input
+                    type="date"
+                    required
+                    value={dataPersonalizada}
+                    onChange={(evento) => setDataPersonalizada(evento.target.value)}
+                  />
+                </label>
+                <label className="campo">
+                  Até (opcional)
+                  <input
+                    type="date"
+                    min={dataPersonalizada}
+                    value={dataFimPeriodo}
+                    onChange={(evento) => setDataFimPeriodo(evento.target.value)}
+                  />
+                </label>
+              </div>
+            )}
 
             {quando === 'dias' && (
               <div className="nota-calendario">
@@ -372,9 +443,10 @@ export default function CreateNoteModal({ onFechar, onConfirmar }) {
               </div>
             )}
 
-            <details className="nota-detalhes">
+            <details className="nota-detalhes" open={Boolean(paginaInicial)}>
               <summary>
-                {tipo === 'nota' ? 'Descrição, data e horário' : 'Data e horário'} <span>Opcional</span>
+                {paginaInicial ? 'Horário' : tipo === 'nota' ? 'Descrição, data e horário' : 'Data e horário'}
+                {!paginaInicial && <span>Opcional</span>}
               </summary>
               <div className="nota-detalhes-conteudo">
                 {quando === 'repetir' && (
@@ -388,7 +460,7 @@ export default function CreateNoteModal({ onFechar, onConfirmar }) {
                     <small>Se deixar em branco, será usada a data de criação da nota.</small>
                   </label>
                 )}
-                {tipo === 'nota' && (
+                {!paginaInicial && tipo === 'nota' && (
                   <label className="campo">
                     Descrição (opcional)
                     <textarea
@@ -419,7 +491,7 @@ export default function CreateNoteModal({ onFechar, onConfirmar }) {
           <footer className="nota-modal-acoes nota-modal-acoes-largas">
             <button type="button" className="btn-secundario" onClick={onFechar} disabled={salvando}>Cancelar</button>
             <button type="submit" className="btn-primario" disabled={salvando}>
-              {salvando ? 'Criando...' : `Criar ${infoTipo.rotulo.toLowerCase()}`}
+              {salvando ? (paginaInicial ? 'Salvando...' : 'Criando...') : paginaInicial ? 'Salvar alterações' : `Criar ${infoTipo.rotulo.toLowerCase()}`}
             </button>
           </footer>
         </form>

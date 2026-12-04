@@ -186,7 +186,7 @@ export default function SettingsPage({
 
       <div className="panel">
         <h2>Aparência</h2>
-        <p className="painel-texto">Escolha entre o tema claro ou escuro.</p>
+        <p className="painel-texto">Escolha o tema ou acompanhe a preferência do dispositivo.</p>
         <div className="segmentado" role="group" aria-label="Tema">
           <button
             type="button"
@@ -203,6 +203,14 @@ export default function SettingsPage({
             onClick={() => onTema('escuro')}
           >
             Escuro
+          </button>
+          <button
+            type="button"
+            className={tema === 'sistema' ? 'is-ativo' : ''}
+            aria-pressed={tema === 'sistema'}
+            onClick={() => onTema('sistema')}
+          >
+            Sistema
           </button>
         </div>
       </div>

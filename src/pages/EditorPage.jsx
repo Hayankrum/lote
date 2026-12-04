@@ -14,6 +14,7 @@ import ListaView from '../components/tipos/ListaView'
 import KanbanView from '../components/tipos/KanbanView'
 import { IconeConcluida } from '../components/Icones'
 import { rotuloPeriodo } from '../lib/datas'
+import CreateNoteModal from '../components/CreateNoteModal'
 
 const TITULO_TITULO = '__titulo__'
 
@@ -32,6 +33,7 @@ export default function EditorPage({ id, onAviso }) {
   const [arrastandoId, setArrastandoId] = useState(null)
   const [sobre, setSobre] = useState(null)
   const [excluindo, setExcluindo] = useState(false)
+  const [editandoAgendamento, setEditandoAgendamento] = useState(false)
 
   const inicializadoRef = useRef(null)
   const valoresRef = useRef({ titulo: '', icone: '', blocos: null })
@@ -423,7 +425,12 @@ export default function EditorPage({ id, onAviso }) {
         </div>
       </div>
 
-      {periodo && <p className="pagina-periodo">{periodo}</p>}
+      <div className="pagina-periodo-linha">
+        <p className="pagina-periodo">{periodo || 'Sem data agendada'}</p>
+        <button type="button" className="button-link" onClick={() => setEditandoAgendamento(true)}>
+          Editar data e horário
+        </button>
+      </div>
 
       {tipoAtual === 'nota' ? (
         <div className="pagina-blocos">
@@ -473,6 +480,16 @@ export default function EditorPage({ id, onAviso }) {
         </div>
       )}
 
+      {editandoAgendamento && (
+        <CreateNoteModal
+          paginaInicial={paginaDb}
+          onFechar={() => setEditandoAgendamento(false)}
+          onConfirmar={async (agendamento) => {
+            await atualizarPagina(id, agendamento)
+            setEditandoAgendamento(false)
+          }}
+        />
+      )}
     </section>
   )
 }

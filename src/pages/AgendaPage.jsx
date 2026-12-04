@@ -257,8 +257,9 @@ function MapaHoras({ data, eventos, onAbrirPagina }) {
   )
 }
 
-export default function AgendaPage({ diaSelecionado, onSelecionarDia, onAbrirPagina }) {
+export default function AgendaPage({ onAbrirPagina }) {
   const paginas = useLiveQuery(() => db.paginas.toArray(), [])
+  const [diaSelecionado, setDiaSelecionado] = useState(() => chaveDia(Date.now()))
   const [ref, setRef] = useState(() => {
     const [ano, mes, dia] = diaSelecionado.split('-').map(Number)
     return new Date(ano, mes - 1, dia)
@@ -426,7 +427,7 @@ export default function AgendaPage({ diaSelecionado, onSelecionarDia, onAbrirPag
     const passo = modo === 'dia' ? delta : delta * 7
     const nova = new Date(anoDia, mesDia - 1, numDia + passo)
     setRef(nova)
-    onSelecionarDia(chaveDia(nova.getTime()))
+    setDiaSelecionado(chaveDia(nova.getTime()))
   }
 
   function selecionarMes(mesEscolhido) {
@@ -437,7 +438,7 @@ export default function AgendaPage({ diaSelecionado, onSelecionarDia, onAbrirPag
       : Math.min(diaSelecionadoDoMes, new Date(anoAlvo, mesEscolhido + 1, 0).getDate())
     const novaData = new Date(anoAlvo, mesEscolhido, diaAlvo)
     setRef(novaData)
-    onSelecionarDia(chaveDia(novaData.getTime()))
+    setDiaSelecionado(chaveDia(novaData.getTime()))
     setDiaMesSelecionado(null)
     setVisaoAnual(false)
   }
@@ -546,7 +547,7 @@ export default function AgendaPage({ diaSelecionado, onSelecionarDia, onAbrirPag
                   className={classes}
                   aria-pressed={dia === diaSelecionado}
                   title={[feriado?.nome, feriado?.tipo === 'facultativo' ? 'Ponto facultativo' : null, total ? `${total} ${total === 1 ? 'agendamento' : 'agendamentos'}` : 'Sem agendamento', resumoStatusDia(statusDia)].filter(Boolean).join(' · ')}
-                  onClick={() => onSelecionarDia(dia)}
+                  onClick={() => setDiaSelecionado(dia)}
                 >
                   <span className="agenda-dia-numero">{numDia}</span>
                   <LinhaStatus contagem={statusDia} />
@@ -582,13 +583,6 @@ export default function AgendaPage({ diaSelecionado, onSelecionarDia, onAbrirPag
                 <small>{porMes[indice]}</small>
               </button>
             ))}
-          </div>
-          <div className="agenda-legenda" aria-hidden="true">
-            <span>Menos</span>
-            {[0, 1, 2, 3, 4].map((n) => (
-              <span key={n} className={`agenda-amostra nv${n}`} />
-            ))}
-            <span>Mais</span>
           </div>
         </section>
       ) : (
@@ -626,7 +620,7 @@ export default function AgendaPage({ diaSelecionado, onSelecionarDia, onAbrirPag
                 aria-pressed={chave === diaSelecionado}
                 title={[feriado?.nome, feriado?.tipo === 'facultativo' ? 'Ponto facultativo' : null, total ? `${total} ${total === 1 ? 'atividade' : 'atividades'}` : 'Sem atividade', resumoStatusDia(statusDia)].filter(Boolean).join(' · ')}
                 onClick={() => {
-                  onSelecionarDia(chave)
+                  setDiaSelecionado(chave)
                   setDiaMesSelecionado(chave)
                 }}
               >
@@ -669,7 +663,6 @@ export default function AgendaPage({ diaSelecionado, onSelecionarDia, onAbrirPag
       </section>
       ) : (
         <section className="agenda-bloco agenda-dia-lista" aria-label={`Agendamentos ${rotuloPeriodoAgenda}`}>
-          <h2>Agendamentos {rotuloPeriodoAgenda}</h2>
           {!diasComAgendamentos.length ? (
             <p className="empty">Nenhum agendamento neste período.</p>
           ) : diasComAgendamentos.map((dia) => {

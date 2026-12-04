@@ -1012,8 +1012,15 @@ kbd {
   white-space: nowrap;
 }
 
-.pagina-periodo {
+.pagina-periodo-linha {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
   margin: 2px 0 -10px;
+}
+.pagina-periodo {
+  margin: 0;
   color: var(--texto-suave);
   font-size: 13px;
 }

@@ -144,7 +144,7 @@ function ItemArvore({ pagina, nivel, expandidas, alternar, rota, navegar, onNova
   )
 }
 
-export default function Sidebar({ rota, navegar, session, onNovaPagina, onBusca, onFechar, onAviso, onSelecionarDia }) {
+export default function Sidebar({ rota, navegar, session, onNovaPagina, onBusca, onFechar, onAviso, onAbrirAgenda }) {
   const paginas = useLiveQuery(() => db.paginas.toArray(), [])
   const [expandidas, setExpandidas] = useState(() => new Set())
 
@@ -255,7 +255,6 @@ export default function Sidebar({ rota, navegar, session, onNovaPagina, onBusca,
                     className="tree-rotulo"
                     onClick={() => {
                       setExpandidas((anterior) => new Set([...anterior, idDia]))
-                      onSelecionarDia?.(dia)
                       navegar(caminhoDia(dia))
                       onFechar?.()
                     }}
@@ -313,7 +312,8 @@ export default function Sidebar({ rota, navegar, session, onNovaPagina, onBusca,
             type="button"
             className={`sidebar-link ${rota === item.caminho ? 'is-ativo' : ''}`}
             onClick={() => {
-              navegar(item.caminho)
+              if (item.caminho === CAMINHOS.agenda) onAbrirAgenda?.()
+              else navegar(item.caminho)
               onFechar?.()
             }}
           >

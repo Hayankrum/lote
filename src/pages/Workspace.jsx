@@ -6,7 +6,7 @@ import { CAMINHOS, ROTAS_APP, caminhoDia, caminhoPagina, diaDaRota, idDaPaginaNa
 import { useBilling } from '../hooks/useBilling'
 import { useSync } from '../hooks/useSync'
 import { definirTema, temaAtual } from '../services/tema'
-import { chaveDia, ehChaveDia, rotuloDia } from '../lib/datas'
+import { chaveDia, rotuloDia } from '../lib/datas'
 import { iconeDaPagina, tipoDaPagina } from '../lib/tipos'
 import {
   IconeAgenda,
@@ -14,11 +14,9 @@ import {
   IconeEstrela,
   IconeInicio,
   IconeLixeira,
-  IconeLua,
   IconeMais,
   IconeMenu,
   IconeProgresso,
-  IconeSol,
 } from '../components/Icones'
 import ConfirmDialog from '../components/ConfirmDialog'
 import SearchModal from '../components/SearchModal'
@@ -64,14 +62,10 @@ export default function Workspace({ session, onLogout }) {
     [CAMINHOS.configuracoes]: 'Ajustes',
   }
   const [rota, navegar] = useRota()
-  const [diaAgendaSelecionado, setDiaAgendaSelecionado] = useState(() => {
-    const diaNaRota = diaDaRota(window.location.pathname)
-    if (diaNaRota) return diaNaRota
-    return chaveDia()
-  })
   const [sidebarAberta, setSidebarAberta] = useState(
     () => window.innerWidth > 860 && localStorage.getItem('nova-sidebar') !== 'fechada'
   )
+  const [agendaReset, setAgendaReset] = useState(0)
   const [buscaAberta, setBuscaAberta] = useState(false)
   const [notaEmCriacao, setNotaEmCriacao] = useState(null)
   const [aviso, setAviso] = useState('')
@@ -139,7 +133,7 @@ export default function Workspace({ session, onLogout }) {
   const idDoEditor = idPagina
   const diaNaRota = diaDaRota(rota)
   const diaHoje = chaveDia()
-  const diaSelecionado = diaNaRota ?? diaAgendaSelecionado
+  const diaSelecionado = diaNaRota ?? diaHoje
   const rotaAtiva = idPagina
     ? CAMINHOS.pagina
     : diaNaRota
@@ -194,9 +188,9 @@ export default function Workspace({ session, onLogout }) {
     localStorage.setItem('nova-sidebar', 'fechada')
   }
 
-  function selecionarDia(dia) {
-    if (!ehChaveDia(dia)) return
-    setDiaAgendaSelecionado(dia)
+  function abrirAgenda() {
+    setAgendaReset((atual) => atual + 1)
+    navegar(CAMINHOS.agenda)
   }
 
   async function novaPagina(parentId = '') {
@@ -231,25 +225,19 @@ export default function Workspace({ session, onLogout }) {
     [ROTAS_APP[CAMINHOS.dia].pagina]: {
       dia: diaSelecionado,
       onAbrirPagina: (id) => navegar(caminhoPagina(id)),
-      onIrInicio: () => {
-        selecionarDia(chaveDia())
-        navegar(CAMINHOS.inicio)
-      },
+      onIrInicio: () => navegar(CAMINHOS.inicio),
     },
     [EditorPage]: {
       id: idDoEditor,
       onAviso: avisar,
     },
     [AgendaPage]: {
-      diaSelecionado,
-      onSelecionarDia: selecionarDia,
       onAbrirPagina: (id) => navegar(caminhoPagina(id)),
       onNovaPagina: () => novaPagina(),
     },
     [ROTAS_APP[CAMINHOS.progresso].pagina]: {
       dia: diaHoje,
       onAbrirDia: (dia) => {
-        selecionarDia(dia)
         navegar(caminhoDia(dia))
       },
     },
@@ -264,7 +252,7 @@ export default function Workspace({ session, onLogout }) {
       session,
       onLogout,
       tema,
-      onTema: alternarTema,
+      onTema: atualizarTema,
       atualizacaoDisponivel,
       onAtualizarApp: atualizarApp,
     },
@@ -287,10 +275,9 @@ export default function Workspace({ session, onLogout }) {
     return () => window.removeEventListener('keydown', aoTeclar)
   }, [])
 
-  function alternarTema() {
-    const proximo = tema === 'escuro' ? 'claro' : 'escuro'
-    definirTema(proximo)
-    setTema(proximo)
+  function atualizarTema(preferencia) {
+    definirTema(preferencia)
+    setTema(preferencia)
   }
 
   const paginaAtual = trilha?.[trilha.length - 1]
@@ -303,9 +290,9 @@ export default function Workspace({ session, onLogout }) {
         session={session}
         onNovaPagina={novaPagina}
         onBusca={() => setBuscaAberta(true)}
-        onSelecionarDia={selecionarDia}
         onFechar={fecharSidebarNaNavegacao}
         onAviso={avisar}
+        onAbrirAgenda={abrirAgenda}
       />
       <div className="sidebar-backdrop" onClick={fecharSidebar} />
 
@@ -332,7 +319,7 @@ export default function Workspace({ session, onLogout }) {
           type="button"
           className={`mobile-nav-item ${rotaAtiva === CAMINHOS.agenda ? 'is-ativo' : ''}`}
           aria-current={rotaAtiva === CAMINHOS.agenda ? 'page' : undefined}
-          onClick={() => navegar(CAMINHOS.agenda)}
+          onClick={abrirAgenda}
         >
           <IconeAgenda />
           <span>Agenda</span>
@@ -417,9 +404,6 @@ export default function Workspace({ session, onLogout }) {
             <button type="button" className="icon-btn" title="Buscar (Ctrl+K)" aria-label="Buscar" onClick={() => setBuscaAberta(true)}>
               <IconeBusca />
             </button>
-            <button type="button" className="icon-btn" title="Alternar tema" aria-label="Alternar tema" onClick={alternarTema}>
-              {tema === 'escuro' ? <IconeSol /> : <IconeLua />}
-            </button>
           </div>
         </header>
 
@@ -438,7 +422,9 @@ export default function Workspace({ session, onLogout }) {
             const [, { pagina: Tela }] = entradaAtual
             const chaveTela = rotaAtiva === CAMINHOS.pagina
               ? idDoEditor
-              : rotaAtiva
+              : rotaAtiva === CAMINHOS.agenda
+                ? `${rotaAtiva}:${agendaReset}`
+                : rotaAtiva
             return <Tela key={chaveTela} {...propsPorPagina[Tela]} />
           })()}
         </main>
