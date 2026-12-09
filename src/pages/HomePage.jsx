@@ -31,6 +31,8 @@ function DataHoraAtual() {
 
 export default function HomePage({ dia, onAbrirPagina, onNovaPagina }) {
   const paginas = useLiveQuery(() => db.paginas.toArray(), [])
+  // Enquanto o banco local responde, não mostra o estado vazio: evita o flash.
+  const carregando = paginas === undefined
   const porId = new Map((paginas ?? []).map((pagina) => [pagina.id, pagina]))
   const doDia = (paginas ?? [])
     .filter((pagina) => {
@@ -51,9 +53,9 @@ export default function HomePage({ dia, onAbrirPagina, onNovaPagina }) {
   const descricao = dia === hoje ? 'Afazeres de hoje' : `Afazeres de ${dataCompacta}`
 
   return (
-    <section className={`page home${doDia.length ? '' : ' home-vazio'}`}>
+    <section className={`page home${!carregando && doDia.length === 0 ? ' home-vazio' : ''}`}>
       <DataHoraAtual />
-      {doDia.length ? (
+      {carregando ? null : doDia.length ? (
         <section className="home-secao">
           <AfazeresLista
             paginas={doDia}
