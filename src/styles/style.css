@@ -2318,6 +2318,11 @@ kbd {
   .conteudo { padding-bottom: 76px; }
   .toast { bottom: calc(76px + env(safe-area-inset-bottom)); }
 
+  /* Com o teclado aberto, a barra inferior some para liberar a tela. */
+  .workspace.teclado-aberto .mobile-nav { display: none; }
+  .workspace.teclado-aberto .conteudo { padding-bottom: env(safe-area-inset-bottom); }
+  .workspace.teclado-aberto .toast { bottom: calc(16px + env(safe-area-inset-bottom)); }
+
   .workspace.sidebar-fecha .sidebar,
   .workspace.sidebar-aberta .sidebar {
     display: flex;

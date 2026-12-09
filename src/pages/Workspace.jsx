@@ -82,6 +82,7 @@ export default function Workspace({ session, onLogout }) {
   const [aplicandoAtualizacao, setAplicandoAtualizacao] = useState(false)
   const [conquistas, setConquistas] = useState([])
   const [previaConquista, setPreviaConquista] = useState(false)
+  const [tecladoAberto, setTecladoAberto] = useState(false)
   const avisoTimer = useRef(null)
   const atividadeAnteriorRef = useRef(null)
   const marcosVerificadosRef = useRef(new Set())
@@ -98,6 +99,31 @@ export default function Workspace({ session, onLogout }) {
   )
 
   useEffect(() => observarAtualizacao(setAtualizacaoDisponivel), [])
+
+  // No celular, esconde a barra inferior enquanto o teclado está aberto.
+  // O foco em campo editável é o sinal mais confiável entre navegadores.
+  useEffect(() => {
+    function ehEditavel(elemento) {
+      if (!elemento) return false
+      const tag = elemento.tagName
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || elemento.isContentEditable
+    }
+    function aoFocar(evento) {
+      if (ehEditavel(evento.target)) setTecladoAberto(true)
+    }
+    function aoDesfocar(evento) {
+      if (!ehEditavel(evento.target)) return
+      queueMicrotask(() => {
+        if (!ehEditavel(document.activeElement)) setTecladoAberto(false)
+      })
+    }
+    document.addEventListener('focusin', aoFocar)
+    document.addEventListener('focusout', aoDesfocar)
+    return () => {
+      document.removeEventListener('focusin', aoFocar)
+      document.removeEventListener('focusout', aoDesfocar)
+    }
+  }, [])
 
   // Informes da plataforma aparecem em fila, um pop-up por vez.
   useEffect(() => {
@@ -368,7 +394,7 @@ export default function Workspace({ session, onLogout }) {
       : null
 
   return (
-    <div className={`workspace ${sidebarAberta ? 'sidebar-aberta' : 'sidebar-fecha'}`}>
+    <div className={`workspace ${sidebarAberta ? 'sidebar-aberta' : 'sidebar-fecha'}${tecladoAberto ? ' teclado-aberto' : ''}`}>
       <Sidebar
         rota={rota}
         navegar={navegar}
