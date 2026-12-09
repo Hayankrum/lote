@@ -1,13 +1,29 @@
 import { useEffect, useState } from 'react'
 import { usarBancoDoUsuario } from '../data/db'
 import { cadastrar, encerrarSessao, entrar, obterSessaoLocal, restaurarSessao } from '../services/auth'
+import ApresentacaoProjeto from '../components/ApresentacaoProjeto'
 import { CAMINHOS, ROTAS, navegar, useRota } from './routes.jsx'
 import '../styles/style.css'
+
+// Apresentação de boas-vindas exibida uma vez por usuário.
+function chaveApresentacao(id) {
+  return `nova-apresentacao-${id}`
+}
+
+function jaViuApresentacao(id) {
+  try {
+    return localStorage.getItem(chaveApresentacao(id)) === 'vista'
+  } catch {
+    // Sem localStorage não há como garantir "uma vez"; evita repetir a tela.
+    return true
+  }
+}
 
 function App() {
   const [rota] = useRota()
   const [session, setSession] = useState(null)
   const [carregando, setCarregando] = useState(true)
+  const [apresentacaoDispensada, setApresentacaoDispensada] = useState(null)
 
   useEffect(() => {
     let ativo = true
@@ -63,6 +79,17 @@ function App() {
     setSession(sessao)
   }
 
+  function concluirApresentacao() {
+    if (session) {
+      try {
+        localStorage.setItem(chaveApresentacao(session.usuario.id), 'vista')
+      } catch {
+        // Sem localStorage: apenas dispensa a apresentação nesta sessão.
+      }
+      setApresentacaoDispensada(session.usuario.id)
+    }
+  }
+
   function sair() {
     encerrarSessao()
     setSession(null)
@@ -73,6 +100,14 @@ function App() {
   if (!session) {
     const Login = ROTAS[CAMINHOS.entrar].pagina
     return <Login onAuthenticate={autenticar} />
+  }
+
+  const mostrarApresentacao =
+    apresentacaoDispensada !== session.usuario.id &&
+    !jaViuApresentacao(session.usuario.id)
+
+  if (mostrarApresentacao) {
+    return <ApresentacaoProjeto onConcluir={concluirApresentacao} />
   }
 
   const Inicio = ROTAS[CAMINHOS.inicio].pagina
