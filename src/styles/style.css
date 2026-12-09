@@ -1308,7 +1308,18 @@ kbd {
   .home-mosaico { column-count: 2; }
 }
 @media (max-width: 400px) {
-  .home-mosaico { column-count: 1; }
+  .home-mosaico { column-count: 2; column-gap: 8px; }
+  .home-mosaico-item { margin-bottom: 8px; }
+  .home-card-capa {
+    gap: 4px;
+    padding: 8px 9px;
+    font-size: 10px;
+  }
+  .home-card-icone { font-size: 14px; }
+  .home-card-corpo { gap: 6px; padding: 9px; }
+  .home-card-titulo { font-size: 12.5px; }
+  .home-card-previa { font-size: 11px; }
+  .home-card-rodape { padding: 7px 9px; font-size: 10px; }
 }
 
 .home-vazio {
