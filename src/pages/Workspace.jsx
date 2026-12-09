@@ -101,16 +101,22 @@ export default function Workspace({ session, onLogout }) {
   useEffect(() => observarAtualizacao(setAtualizacaoDisponivel), [])
 
   // No celular, esconde a barra inferior enquanto o teclado está aberto.
-  // Usa a viewport visual (que encolhe com o teclado) em vez de só o foco:
-  // assim a barra volta mesmo quando o teclado é fechado sem sair do campo.
+  // A viewport visual confirma o teclado, mas o foco já esconde a barra na hora
+  // para ela não piscar enquanto o teclado termina de abrir.
   useEffect(() => {
     let alturaBase = window.innerHeight
+    let focoRecente = 0
+    let confirmacao = null
     const viewportVisual = window.visualViewport
 
     function ehEditavel(elemento) {
       if (!elemento) return false
       const tag = elemento.tagName
-      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || elemento.isContentEditable
+      if (tag === 'INPUT') {
+        const tipo = (elemento.type || 'text').toLowerCase()
+        return !['checkbox', 'radio', 'button', 'submit', 'reset', 'file', 'color', 'range', 'image'].includes(tipo)
+      }
+      return tag === 'TEXTAREA' || tag === 'SELECT' || elemento.isContentEditable
     }
 
     function atualizar() {
@@ -127,27 +133,45 @@ export default function Workspace({ session, onLogout }) {
         return
       }
 
-      setTecladoAberto(reducao > 120)
+      if (reducao > 120) {
+        setTecladoAberto(true)
+      } else if (Date.now() - focoRecente > 600) {
+        // Já passou tempo suficiente: se a tela não encolheu, não há teclado.
+        setTecladoAberto(false)
+      }
     }
 
-    function aoFocarOuDesfocar() {
-      atualizar()
+    function aoFocar(evento) {
+      if (!ehEditavel(evento.target)) return
+      focoRecente = Date.now()
+      setTecladoAberto(true)
+      window.clearTimeout(confirmacao)
+      confirmacao = window.setTimeout(atualizar, 600)
+    }
+
+    function aoDesfocar(evento) {
+      if (!ehEditavel(evento.target)) return
+      focoRecente = 0
+      window.clearTimeout(confirmacao)
+      // Espera o próximo campo receber o foco antes de decidir.
+      confirmacao = window.setTimeout(atualizar, 0)
     }
 
     function aoRedimensionar() {
       atualizar()
     }
 
-    document.addEventListener('focusin', aoFocarOuDesfocar)
-    document.addEventListener('focusout', aoFocarOuDesfocar)
+    document.addEventListener('focusin', aoFocar)
+    document.addEventListener('focusout', aoDesfocar)
     window.addEventListener('resize', aoRedimensionar)
     window.addEventListener('orientationchange', aoRedimensionar)
     viewportVisual?.addEventListener('resize', aoRedimensionar)
     atualizar()
 
     return () => {
-      document.removeEventListener('focusin', aoFocarOuDesfocar)
-      document.removeEventListener('focusout', aoFocarOuDesfocar)
+      window.clearTimeout(confirmacao)
+      document.removeEventListener('focusin', aoFocar)
+      document.removeEventListener('focusout', aoDesfocar)
       window.removeEventListener('resize', aoRedimensionar)
       window.removeEventListener('orientationchange', aoRedimensionar)
       viewportVisual?.removeEventListener('resize', aoRedimensionar)
