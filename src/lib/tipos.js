@@ -28,6 +28,8 @@ export function colunasPadrao() {
     id: crypto.randomUUID(),
     titulo,
     cards: [],
+    // A coluna "Pronto" já nasce marcada como conclusão do kanban.
+    conclusao: titulo === 'Pronto',
   }))
 }
 

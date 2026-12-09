@@ -101,29 +101,58 @@ export default function Workspace({ session, onLogout }) {
   useEffect(() => observarAtualizacao(setAtualizacaoDisponivel), [])
 
   // No celular, esconde a barra inferior enquanto o teclado está aberto.
-  // O foco em campo editável é o sinal mais confiável entre navegadores.
+  // Usa a viewport visual (que encolhe com o teclado) em vez de só o foco:
+  // assim a barra volta mesmo quando o teclado é fechado sem sair do campo.
   useEffect(() => {
+    let alturaBase = window.innerHeight
+    const viewportVisual = window.visualViewport
+
     function ehEditavel(elemento) {
       if (!elemento) return false
       const tag = elemento.tagName
       return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || elemento.isContentEditable
     }
-    function aoFocar(evento) {
-      if (ehEditavel(evento.target)) setTecladoAberto(true)
+
+    function atualizar() {
+      const alturaVisivel = viewportVisual ? viewportVisual.height : window.innerHeight
+      const reducao = Math.max(
+        alturaBase - alturaVisivel,
+        alturaBase - window.innerHeight
+      )
+
+      if (!ehEditavel(document.activeElement)) {
+        setTecladoAberto(false)
+        // Sem campo ativo, a tela cheia indica teclado fechado: atualiza a base.
+        if (reducao < 80) alturaBase = window.innerHeight
+        return
+      }
+
+      setTecladoAberto(reducao > 120)
     }
-    function aoDesfocar(evento) {
-      if (!ehEditavel(evento.target)) return
-      queueMicrotask(() => {
-        if (!ehEditavel(document.activeElement)) setTecladoAberto(false)
-      })
+
+    function aoFocarOuDesfocar() {
+      atualizar()
     }
-    document.addEventListener('focusin', aoFocar)
-    document.addEventListener('focusout', aoDesfocar)
+
+    function aoRedimensionar() {
+      atualizar()
+    }
+
+    document.addEventListener('focusin', aoFocarOuDesfocar)
+    document.addEventListener('focusout', aoFocarOuDesfocar)
+    window.addEventListener('resize', aoRedimensionar)
+    window.addEventListener('orientationchange', aoRedimensionar)
+    viewportVisual?.addEventListener('resize', aoRedimensionar)
+    atualizar()
+
     return () => {
-      document.removeEventListener('focusin', aoFocar)
-      document.removeEventListener('focusout', aoDesfocar)
+      document.removeEventListener('focusin', aoFocarOuDesfocar)
+      document.removeEventListener('focusout', aoFocarOuDesfocar)
+      window.removeEventListener('resize', aoRedimensionar)
+      window.removeEventListener('orientationchange', aoRedimensionar)
+      viewportVisual?.removeEventListener('resize', aoRedimensionar)
     }
-  }, [])
+  }, [rota])
 
   // Informes da plataforma aparecem em fila, um pop-up por vez.
   useEffect(() => {
