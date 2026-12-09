@@ -3326,131 +3326,125 @@ kbd {
   line-height: 1.6;
 }
 
-/* Recursos */
-.apresentacao-recursos {
+/* Slide compacto: tipos e extras */
+.apresentacao-compacto {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 28px;
 }
 
-.apresentacao-recurso {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 18px;
-  border: 1px solid var(--borda);
-  background: var(--bg);
-}
-.apresentacao-recurso-icone {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  margin-bottom: 4px;
-  background: var(--bg-cinza);
-  color: var(--texto);
-  font-size: 16px;
-  font-weight: 600;
-}
-.apresentacao-recurso-simbolo { font-size: 15px; }
-.apresentacao-recurso strong { font-size: 15px; }
-.apresentacao-recurso p {
-  color: var(--texto-suave);
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-/* Tipos de post */
-.apresentacao-tipos {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.apresentacao-tipo {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 16px 14px;
-  border: 1px solid var(--borda);
-  border-top: 3px solid var(--borda-forte);
-  background: var(--bg);
-}
-.apresentacao-tipo.is-nota { border-top-color: var(--texto-fraco); }
-.apresentacao-tipo.is-valor { border-top-color: var(--azul); }
-.apresentacao-tipo.is-tempo { border-top-color: var(--verde); }
-.apresentacao-tipo.is-lista { border-top-color: #e6b450; }
-.apresentacao-tipo.is-kanban { border-top-color: var(--vermelho); }
-.apresentacao-tipo-icone { font-size: 20px; line-height: 1; }
-.apresentacao-tipo strong { font-size: 14px; }
-.apresentacao-tipo small {
+.apresentacao-bloco h3 {
+  margin-bottom: 12px;
   color: var(--texto-suave);
   font-size: 12px;
-  line-height: 1.45;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
-/* Passos */
-.apresentacao-final {
+.apresentacao-tipos-compactos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.apresentacao-tipo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--borda);
+  border-left: 3px solid var(--borda-forte);
+  background: var(--bg);
+  font-size: 14px;
+  font-weight: 500;
+}
+.apresentacao-tipo-chip.is-nota { border-left-color: var(--texto-fraco); }
+.apresentacao-tipo-chip.is-valor { border-left-color: var(--azul); }
+.apresentacao-tipo-chip.is-tempo { border-left-color: var(--verde); }
+.apresentacao-tipo-chip.is-lista { border-left-color: #e6b450; }
+.apresentacao-tipo-chip.is-kanban { border-left-color: var(--vermelho); }
+.apresentacao-tipo-chip span { font-size: 16px; line-height: 1; }
+
+.apresentacao-extras {
   display: flex;
   flex-direction: column;
-  gap: 26px;
+  gap: 8px;
 }
 
-.apresentacao-passos {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.apresentacao-passo {
+.apresentacao-extras li {
   display: flex;
-  gap: 12px;
-  padding: 18px;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
   border: 1px solid var(--borda);
   background: var(--bg);
+  font-size: 14px;
 }
-.apresentacao-passo-numero {
+
+.apresentacao-extra-icone {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  background: var(--texto);
-  color: var(--bg);
-  font-size: 14px;
-  font-weight: 700;
-}
-.apresentacao-passo strong { display: block; font-size: 15px; }
-.apresentacao-passo p {
-  margin-top: 4px;
+  width: 22px;
+  height: 22px;
   color: var(--texto-suave);
-  font-size: 13px;
-  line-height: 1.5;
 }
 
-/* Rodapé do último slide */
-.apresentacao-rodape {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 18px;
-  padding: 26px 28px;
-  border: 1px solid var(--borda-forte);
-  background: var(--bg);
+/* Conclusão */
+.apresentacao-conclusao {
+  max-width: 520px;
+  margin-inline: auto;
+  padding: 8px 0;
+  text-align: center;
 }
-.apresentacao-rodape strong { font-size: 18px; }
-.apresentacao-rodape p {
-  margin-top: 4px;
+.apresentacao-conclusao h2 {
+  font-size: clamp(32px, 4.4vw, 48px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.06;
+}
+.apresentacao-conclusao h2 em {
+  font-style: normal;
+  color: var(--azul);
+}
+.apresentacao-conclusao > p {
+  margin-top: 14px;
   color: var(--texto-suave);
+  font-size: 16px;
+}
+
+.apresentacao-resumo {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 26px 0;
+}
+.apresentacao-resumo li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--borda);
+  background: var(--bg);
   font-size: 14px;
 }
-.apresentacao-rodape .btn-primario {
-  padding: 10px 18px;
-  font-size: 14px;
+.apresentacao-resumo strong {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  background: var(--texto);
+  color: var(--bg);
+  font-size: 12px;
+}
+
+.apresentacao-conclusao .btn-primario {
+  padding: 11px 26px;
+  font-size: 15px;
 }
 
 /* Navegação entre os slides */
@@ -3506,19 +3500,14 @@ kbd {
   }
   .apresentacao-preview { order: -1; }
   .apresentacao-mini { max-width: 360px; transform: none; }
-  .apresentacao-recursos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .apresentacao-tipos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .apresentacao-passos { grid-template-columns: minmax(0, 1fr); }
+  .apresentacao-compacto { grid-template-columns: minmax(0, 1fr); gap: 22px; }
 }
 
 @media (max-width: 560px) {
   .apresentacao { padding: 16px 16px 14px; }
   .apresentacao-hero h1 { font-size: 32px; }
   .apresentacao-hero > p { font-size: 15px; }
-  .apresentacao-recursos { grid-template-columns: minmax(0, 1fr); }
-  .apresentacao-tipos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .apresentacao-rodape { flex-direction: column; align-items: stretch; padding: 20px; }
-  .apresentacao-rodape .btn-primario { width: 100%; }
+  .apresentacao-conclusao h2 { font-size: 34px; }
   .apresentacao-nav { flex-direction: column-reverse; align-items: stretch; }
   .apresentacao-passos-indicador { justify-content: center; }
   .apresentacao-nav-acoes { display: grid; grid-template-columns: auto 1fr; }

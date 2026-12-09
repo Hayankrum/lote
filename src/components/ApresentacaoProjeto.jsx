@@ -2,46 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { IconeAgenda, IconeAtualizar, IconeInicio, IconeProgresso } from './Icones'
 import { ORDEM_TIPOS, TIPOS_POST } from '../lib/tipos'
 
-const RECURSOS = [
-  {
-    titulo: 'Notas em blocos',
-    texto: 'Títulos, listas, tarefas, citações, código e links clicáveis.',
-    icone: <span className="apresentacao-recurso-simbolo">Aa</span>,
-  },
-  {
-    titulo: 'Cinco tipos de post',
-    texto: 'Nota, valor, tempo, lista e kanban para cada jeito de organizar.',
-    icone: <span className="apresentacao-recurso-simbolo">🗂️</span>,
-  },
-  {
-    titulo: 'Home do seu jeito',
-    texto: 'Veja o dia em lista ou em mosaico estilo Pinterest.',
-    icone: <IconeInicio />,
-  },
-  {
-    titulo: 'Agenda e histórico',
-    texto: 'Navegue por dias, semanas, meses e anos com facilidade.',
-    icone: <IconeAgenda />,
-  },
-  {
-    titulo: 'Progresso real',
-    texto: 'Acompanhe tarefas concluídas, sequência de dias e gastos.',
-    icone: <IconeProgresso />,
-  },
-  {
-    titulo: 'Offline e sincronizado',
-    texto: 'Continue trabalhando sem internet; tudo sincroniza depois.',
-    icone: <IconeAtualizar />,
-  },
+const EXTRAS = [
+  { titulo: 'Home em lista ou quadros', icone: <IconeInicio /> },
+  { titulo: 'Agenda e histórico', icone: <IconeAgenda /> },
+  { titulo: 'Progresso e sequência', icone: <IconeProgresso /> },
+  { titulo: 'Offline com sincronização', icone: <IconeAtualizar /> },
 ]
 
-const PASSOS = [
-  { titulo: 'Crie um post', texto: 'Escolha entre nota, valor, tempo, lista ou kanban.' },
-  { titulo: 'Organize o dia', texto: 'Use a Home, a agenda e a página de cada dia.' },
-  { titulo: 'Acompanhe', texto: 'Veja sua sequência, tarefas e gastos no Progresso.' },
-]
-
-const TOTAL_SLIDES = 4
+const TOTAL_SLIDES = 3
 
 export default function ApresentacaoProjeto({ onConcluir }) {
   const [indice, setIndice] = useState(0)
@@ -55,10 +23,6 @@ export default function ApresentacaoProjeto({ onConcluir }) {
   function avancar() {
     if (ultimo) onConcluir()
     else irPara(indice + 1)
-  }
-
-  function voltar() {
-    irPara(indice - 1)
   }
 
   // Ao trocar de slide, volta ao topo do conteúdo.
@@ -99,7 +63,7 @@ export default function ApresentacaoProjeto({ onConcluir }) {
           <span>Nova</span>
         </div>
         <button type="button" className="button-link" onClick={onConcluir}>
-          Pular apresentação
+          Pular
         </button>
       </header>
 
@@ -120,13 +84,10 @@ export default function ApresentacaoProjeto({ onConcluir }) {
                   <br />
                   <em>em um só lugar.</em>
                 </h1>
-                <p>
-                  Notas, tarefas, metas, tempo e gastos. Simples como uma página em branco,
-                  organizado do jeito que você precisa.
-                </p>
+                <p>Notas, tarefas e metas, sem complicação.</p>
                 <ul className="apresentacao-selos" aria-label="Destaques do Nova">
-                  <li>Funciona offline</li>
-                  <li>Sincronização automática</li>
+                  <li>Offline</li>
+                  <li>Sincronizado</li>
                   <li>Grátis até 50 páginas</li>
                 </ul>
               </div>
@@ -183,75 +144,59 @@ export default function ApresentacaoProjeto({ onConcluir }) {
           {indice === 1 && (
             <section className="apresentacao-secao" aria-labelledby="apresentacao-recursos-titulo">
               <header className="apresentacao-secao-topo">
-                <span className="apresentacao-etiqueta">Recursos</span>
-                <h2 id="apresentacao-recursos-titulo">Tudo para tirar as ideias do papel</h2>
-                <p>Ferramentas conectadas, sem trocar de aplicativo o tempo todo.</p>
+                <span className="apresentacao-etiqueta">O essencial</span>
+                <h2 id="apresentacao-recursos-titulo">Simples de usar, completo no dia a dia</h2>
               </header>
 
-              <ul className="apresentacao-recursos">
-                {RECURSOS.map((recurso) => (
-                  <li key={recurso.titulo} className="apresentacao-recurso">
-                    <span className="apresentacao-recurso-icone">{recurso.icone}</span>
-                    <strong>{recurso.titulo}</strong>
-                    <p>{recurso.texto}</p>
-                  </li>
-                ))}
-              </ul>
+              <div className="apresentacao-compacto">
+                <div className="apresentacao-bloco">
+                  <h3>5 tipos de post</h3>
+                  <ul className="apresentacao-tipos-compactos">
+                    {ORDEM_TIPOS.map((tipo) => (
+                      <li key={tipo} className={`apresentacao-tipo-chip is-${tipo}`}>
+                        <span aria-hidden="true">{TIPOS_POST[tipo].icone}</span>
+                        {TIPOS_POST[tipo].rotulo}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="apresentacao-bloco">
+                  <h3>E mais</h3>
+                  <ul className="apresentacao-extras">
+                    {EXTRAS.map((extra) => (
+                      <li key={extra.titulo}>
+                        <span className="apresentacao-extra-icone" aria-hidden="true">
+                          {extra.icone}
+                        </span>
+                        {extra.titulo}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
             </section>
           )}
 
           {indice === 2 && (
-            <section className="apresentacao-secao" aria-labelledby="apresentacao-tipos-titulo">
-              <header className="apresentacao-secao-topo">
-                <span className="apresentacao-etiqueta">Um post para cada necessidade</span>
-                <h2 id="apresentacao-tipos-titulo">Cinco formas de registrar o seu dia</h2>
-                <p>Escolha o formato que combina com o que você quer acompanhar.</p>
-              </header>
+            <div className="apresentacao-conclusao">
+              <span className="apresentacao-etiqueta">Pronto</span>
+              <h2>
+                Comece pelo
+                <br />
+                <em>que importa.</em>
+              </h2>
+              <p>Crie seu primeiro post em menos de um minuto.</p>
 
-              <ul className="apresentacao-tipos">
-                {ORDEM_TIPOS.map((tipo) => (
-                  <li key={tipo} className={`apresentacao-tipo is-${tipo}`}>
-                    <span className="apresentacao-tipo-icone" aria-hidden="true">
-                      {TIPOS_POST[tipo].icone}
-                    </span>
-                    <strong>{TIPOS_POST[tipo].rotulo}</strong>
-                    <small>{TIPOS_POST[tipo].descricao}</small>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+              <ol className="apresentacao-resumo">
+                <li><strong>1</strong> Crie</li>
+                <li><strong>2</strong> Organize</li>
+                <li><strong>3</strong> Acompanhe</li>
+              </ol>
 
-          {indice === 3 && (
-            <div className="apresentacao-final">
-              <section className="apresentacao-secao" aria-labelledby="apresentacao-passos-titulo">
-                <header className="apresentacao-secao-topo">
-                  <span className="apresentacao-etiqueta">Como funciona</span>
-                  <h2 id="apresentacao-passos-titulo">Comece em três passos</h2>
-                </header>
-
-                <ol className="apresentacao-passos">
-                  {PASSOS.map((passo, numero) => (
-                    <li key={passo.titulo} className="apresentacao-passo">
-                      <span className="apresentacao-passo-numero">{numero + 1}</span>
-                      <span>
-                        <strong>{passo.titulo}</strong>
-                        <p>{passo.texto}</p>
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              </section>
-
-              <footer className="apresentacao-rodape">
-                <div>
-                  <strong>Pronto para começar?</strong>
-                  <p>Crie seu primeiro post e veja o Nova trabalhar por você.</p>
-                </div>
-                <button type="button" className="btn-primario" onClick={onConcluir}>
-                  Começar agora
-                </button>
-              </footer>
+              <button type="button" className="btn-primario" onClick={onConcluir}>
+                Começar agora
+              </button>
             </div>
           )}
         </section>
@@ -264,7 +209,7 @@ export default function ApresentacaoProjeto({ onConcluir }) {
               key={numero}
               type="button"
               className={`apresentacao-ponto${numero === indice ? ' is-ativo' : ''}`}
-              aria-label={`Ir para o passo ${numero + 1}`}
+              aria-label={`Ir para o slide ${numero + 1}`}
               aria-current={numero === indice ? 'step' : undefined}
               onClick={() => irPara(numero)}
             />
@@ -278,7 +223,7 @@ export default function ApresentacaoProjeto({ onConcluir }) {
           <button
             type="button"
             className="btn-secundario"
-            onClick={voltar}
+            onClick={() => irPara(indice - 1)}
             disabled={indice === 0}
           >
             Anterior
