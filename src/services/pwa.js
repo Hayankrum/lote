@@ -58,3 +58,22 @@ export async function aplicarAtualizacao() {
   // recarregar carrega a versão nova do app.
   window.location.reload()
 }
+
+// Verificação manual, usada pelo botão em Ajustes.
+export async function verificarAtualizacao() {
+  if (!navigator.onLine) {
+    throw new Error('Você está offline. Conecte-se para verificar atualizações.')
+  }
+
+  let registro = registroMonitorado
+  if (!registro && navigator.serviceWorker) {
+    registro = await navigator.serviceWorker.getRegistration()
+    if (registro) monitorarAtualizacoes(registro)
+  }
+  if (!registro) {
+    throw new Error('Este navegador não oferece atualização do app.')
+  }
+
+  await registro.update()
+  return Boolean(registro.installing || registro.waiting) || atualizacaoDisponivel
+}

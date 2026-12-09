@@ -5,6 +5,7 @@ import { db } from '../data/db'
 import { OPCOES_INICIO, chaveInicioSemana, definirInicioSemana } from '../services/calendario'
 import { observarEstadoSincronizacao } from '../services/sync'
 import { observarInstalacao, instalarAplicativo } from '../services/instalacao'
+import { verificarAtualizacao } from '../services/pwa'
 
 function formatarBytes(bytes) {
   if (bytes < 1024) return `${Math.round(bytes)} B`
@@ -45,6 +46,8 @@ export default function SettingsPage({
   })
   const [instalando, setInstalando] = useState(false)
   const [mensagemInstalacao, setMensagemInstalacao] = useState('')
+  const [verificandoAtualizacao, setVerificandoAtualizacao] = useState(false)
+  const [resultadoVerificacao, setResultadoVerificacao] = useState(null)
   const pendentes = useLiveQuery(() => db.outbox.count(), [])
   const ultimaSincronizacao = useLiveQuery(() => db.meta.get('ultimaSincronizacao'), [])
   const enderecoPlataforma = window.location.origin
@@ -169,6 +172,23 @@ export default function SettingsPage({
       setMensagemInstalacao('Não foi possível abrir a instalação. Use o menu do navegador.')
     } finally {
       setInstalando(false)
+    }
+  }
+
+  async function verificarAgora() {
+    setVerificandoAtualizacao(true)
+    setResultadoVerificacao(null)
+    try {
+      const disponivel = await verificarAtualizacao()
+      setResultadoVerificacao(
+        disponivel
+          ? { tipo: 'disponivel', texto: 'Nova versão encontrada. Use o botão “Atualizar agora” abaixo.' }
+          : { tipo: 'ok', texto: 'Você já está na versão mais recente.' }
+      )
+    } catch (error) {
+      setResultadoVerificacao({ tipo: 'erro', texto: error.message })
+    } finally {
+      setVerificandoAtualizacao(false)
     }
   }
 
@@ -349,6 +369,31 @@ export default function SettingsPage({
           <p role="status">Consultando armazenamento...</p>
         )}
         <p className="painel-texto">Estimativa do navegador para este site.</p>
+      </div>
+
+      <div className="panel">
+        <h2>Atualizações</h2>
+        <p className="painel-texto">
+          O Nova verifica sozinho ao abrir. Você também pode conferir agora.
+        </p>
+        <div className="panel-actions">
+          <button
+            type="button"
+            className="btn-secundario"
+            onClick={verificarAgora}
+            disabled={verificandoAtualizacao}
+          >
+            {verificandoAtualizacao ? 'Verificando...' : 'Verificar atualização'}
+          </button>
+        </div>
+        {resultadoVerificacao && (
+          <p
+            className={resultadoVerificacao.tipo === 'erro' ? 'error' : 'painel-texto'}
+            role="status"
+          >
+            {resultadoVerificacao.texto}
+          </p>
+        )}
       </div>
 
       {atualizacaoDisponivel && (
