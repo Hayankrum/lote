@@ -1060,7 +1060,8 @@ kbd {
 }
 .home-cabecalho h1 { font-size: 24px; text-align: center; }
 .home-logo { width: 48px; height: 48px; border-radius: 10px; font-size: 26px; }
-.home-data-hora { display: flex; flex-direction: column; gap: 2px; margin-bottom: 24px; }
+.home { gap: 14px; }
+.home-data-hora { display: flex; flex-direction: column; gap: 2px; margin-bottom: 0; }
 .home-hora { font-size: 32px; line-height: 1.1; font-weight: 600; font-variant-numeric: tabular-nums; }
 .home-data { color: var(--texto-suave); font-size: 14px; text-transform: capitalize; }
 .home-secao { display: flex; flex-direction: column; gap: 6px; }
