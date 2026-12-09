@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../data/db'
-import PageListItem from '../components/PageListItem'
+import AfazeresLista from '../components/AfazeresLista'
 import { chaveDia, paginaOcupaDia, statusPagina } from '../lib/datas'
 
 function DataHoraAtual() {
@@ -55,28 +55,29 @@ export default function HomePage({ dia, onAbrirPagina, onNovaPagina }) {
       <DataHoraAtual />
       {doDia.length ? (
         <section className="home-secao">
-          <h2>
-            {descricao}
-            {(totalConcluidas > 0 || totalAtrasadas > 0) && (
-              <span className="home-legenda">
-                {totalConcluidas > 0 && (
-                  <span className="home-legenda-item is-concluida">
-                    {totalConcluidas} concluída{totalConcluidas > 1 ? 's' : ''}
+          <AfazeresLista
+            paginas={doDia}
+            onAbrir={onAbrirPagina}
+            cabecalho={(
+              <h2>
+                {descricao}
+                {(totalConcluidas > 0 || totalAtrasadas > 0) && (
+                  <span className="home-legenda">
+                    {totalConcluidas > 0 && (
+                      <span className="home-legenda-item is-concluida">
+                        {totalConcluidas} concluída{totalConcluidas > 1 ? 's' : ''}
+                      </span>
+                    )}
+                    {totalAtrasadas > 0 && (
+                      <span className="home-legenda-item is-atrasada">
+                        {totalAtrasadas} atrasada{totalAtrasadas > 1 ? 's' : ''}
+                      </span>
+                    )}
                   </span>
                 )}
-                {totalAtrasadas > 0 && (
-                  <span className="home-legenda-item is-atrasada">
-                    {totalAtrasadas} atrasada{totalAtrasadas > 1 ? 's' : ''}
-                  </span>
-                )}
-              </span>
+              </h2>
             )}
-          </h2>
-          <ul className="home-lista">
-            {doDia.map((pagina) => (
-              <PageListItem key={pagina.id} pagina={pagina} onAbrir={onAbrirPagina} somenteTipo />
-            ))}
-          </ul>
+          />
         </section>
       ) : (
         <div className="home-vazio-conteudo">

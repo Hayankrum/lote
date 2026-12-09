@@ -10,14 +10,15 @@ Aplicativo estilo **Notion** para criar páginas com blocos de conteúdo: títul
 - **Cronômetro livre e regressiva**: alternne entre contador livre e contagem regressiva com presets (5–60 min) ou minutos personalizados; ao zerar, para sozinho e toca um aviso sonoro. Só um cronômetro roda por vez no app.
 - **Agendamento para qualquer tipo**: hoje, dias escolhidos ou repetição, com horário — tudo aparece na **Agenda**, no **Início** e no **Histórico**.
 - **Barra lateral** com árvore de páginas (subpáginas), favoritos, busca e atalhos.
-- **Editor de blocos** com menu de comandos `/`, arrastar-e-soltar, ícone emoji por página, selo de tipo, estado concluído e navegação por teclado (Enter, Backspace, setas).
+- **Editor de blocos** com menu de comandos `/`, arrastar-e-soltar, ícone emoji por página, selo de tipo, estado concluído e navegação por teclado (Enter, Backspace, setas). Links em notas (`https://...`, `www....` ou `[texto](url)`) ficam clicáveis no modo **Visualizar**.
 - **Busca** global com `Ctrl/⌘+K` por título e conteúdo (blocos, itens de lista e cards de kanban).
-- **Início** com páginas recentes e favoritas; **Lixeira** com restaurar/excluir e remoção automática após 3 dias; **Progresso** com posts, tarefas e sequência de dias.
+- **Início** com os afazeres do dia em lista ou em mosaico estilo Pinterest, com cartões de altura conforme o conteúdo; **Lixeira** com restaurar/excluir e remoção automática após 3 dias; **Progresso** com posts, tarefas e sequência de dias.
 - **Tema claro/escuro**, QR Code de acesso rápido nas configurações e visual inspirado no Notion.
 - **Login**, **planos** (Stripe) e **sincronização** entre dispositivos, com edição local offline e envio das alterações quando a conexão voltar.
 - **PWA offline-first**: os arquivos do app são pré-armazenados na instalação; após entrar online e sincronizar a conta uma vez, páginas e alterações ficam no banco local. As telas e consultas locais são aquecidas ao abrir o app para evitar carregamentos ao navegar.
 - **Ajustes** mostra o uso e o espaço disponível estimados pelo navegador, informa se o armazenamento persistente foi concedido, permite solicitar essa proteção e mostra o estado da sincronização e novas versões do app. A proteção reduz a remoção automática, mas não substitui a sincronização nem protege contra limpeza manual ou perda do aparelho.
 - **Conquistas em tela cheia** celebram sequências de 3, 7, 30 e 100 dias ativos.
+- **Informes da plataforma** em um pop-up quadrado com ícone: atualizações do app, novidades e limite do plano, sempre com uma ação rápida (atualizar, ver planos ou dispensar).
 
 ## Estrutura
 
@@ -62,4 +63,4 @@ Sem Stripe configurado, login e sincronização continuam disponíveis, mas a co
 
 ## Planos
 
-Catálogo em `server/billing/plans.js`: Grátis (20 páginas ativas) e Pro (ilimitado, mensal ou anual). Configure `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PRO_MONTHLY`, `STRIPE_PRICE_PRO_YEARLY` e `APP_URL` em `server/.env` (veja `server/.env.example`). O webhook fica em `/billing/webhook`.
+Catálogo em `server/billing/plans.js`: Grátis (50 páginas ativas) e Pro (ilimitado, mensal ou anual). Configure `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PRO_MONTHLY`, `STRIPE_PRICE_PRO_YEARLY` e `APP_URL` em `server/.env` (veja `server/.env.example`). O webhook fica em `/billing/webhook`.

@@ -6,6 +6,7 @@ import { CAMINHOS, navegar } from '../app/routes.jsx'
 import { ehLista, numerarBlocos, opcoesBusca, autoCrescer } from '../lib/blocos'
 import { TIPOS_POST, tipoDaPagina } from '../lib/tipos'
 import Block from '../components/Block'
+import BlocoLeitura from '../components/BlocoLeitura'
 import ConfirmDialog from '../components/ConfirmDialog'
 import EmojiPicker from '../components/EmojiPicker'
 import ValorView from '../components/tipos/ValorView'
@@ -34,6 +35,7 @@ export default function EditorPage({ id, onAviso }) {
   const [sobre, setSobre] = useState(null)
   const [excluindo, setExcluindo] = useState(false)
   const [editandoAgendamento, setEditandoAgendamento] = useState(false)
+  const [modoLeitura, setModoLeitura] = useState(false)
 
   const inicializadoRef = useRef(null)
   const valoresRef = useRef({ titulo: '', icone: '', blocos: null })
@@ -50,6 +52,7 @@ export default function EditorPage({ id, onAviso }) {
     setEncontrada(null)
     setArrastandoId(null)
     setSobre(null)
+    setModoLeitura(false)
   }
 
   // Verifica se a página existe.
@@ -427,50 +430,77 @@ export default function EditorPage({ id, onAviso }) {
 
       <div className="pagina-periodo-linha">
         <p className="pagina-periodo">{periodo || 'Sem data agendada'}</p>
+        {tipoAtual === 'nota' && (
+          <button
+            type="button"
+            className="button-link"
+            aria-pressed={modoLeitura}
+            onClick={() => setModoLeitura((valor) => !valor)}
+          >
+            {modoLeitura ? 'Editar' : 'Visualizar'}
+          </button>
+        )}
         <button type="button" className="button-link" onClick={() => setEditandoAgendamento(true)}>
           Editar data e horário
         </button>
       </div>
 
       {tipoAtual === 'nota' ? (
-        <div className="pagina-blocos">
-          {blocos.map((bloco, idx) => {
-            return (
-              <Block
+        modoLeitura ? (
+          <div className="pagina-blocos is-leitura">
+            {blocos.map((bloco, idx) => (
+              <BlocoLeitura
                 key={bloco.id}
                 bloco={bloco}
-                indice={idx}
                 numero={numeros[idx]}
-                menu={menu?.blocoId === bloco.id ? menu : null}
-                arrastando={arrastandoId === bloco.id}
-                sobre={Boolean(sobre === idx && arrastandoId && arrastandoId !== bloco.id)}
-                onMudar={(texto) => mudarTexto(idx, texto)}
-                onEnter={() => aoEnter(idx)}
-                onBackspace={() => aoBackspace(idx)}
-                onSeta={(dir) => aoSeta(idx, dir)}
                 onAlternarCheck={() => alternarCheck(idx)}
-                onAdicionar={() => inserirApos(idx)}
-                onMenuAbrir={() => abrirMenu(idx)}
-                onEscolherOpcao={escolherOpcao}
-                onMenuNavegar={navegarMenu}
-                onMenuConfirmar={confirmarMenu}
-                onMenuFechar={() => setMenu(null)}
-                onIniciarArrasto={() => setArrastandoId(bloco.id)}
-                onFimArrasto={() => {
-                  setArrastandoId(null)
-                  setSobre(null)
+                onEditar={() => {
+                  setModoLeitura(false)
+                  setFoco({ id: bloco.id, pos: (bloco.texto ?? '').length })
                 }}
-                onArrastarSobre={(i) => setSobre(i)}
-                onSoltar={soltar}
               />
-            )
-          })}
+            ))}
+          </div>
+        ) : (
+          <div className="pagina-blocos">
+            {blocos.map((bloco, idx) => {
+              return (
+                <Block
+                  key={bloco.id}
+                  bloco={bloco}
+                  indice={idx}
+                  numero={numeros[idx]}
+                  menu={menu?.blocoId === bloco.id ? menu : null}
+                  arrastando={arrastandoId === bloco.id}
+                  sobre={Boolean(sobre === idx && arrastandoId && arrastandoId !== bloco.id)}
+                  onMudar={(texto) => mudarTexto(idx, texto)}
+                  onEnter={() => aoEnter(idx)}
+                  onBackspace={() => aoBackspace(idx)}
+                  onSeta={(dir) => aoSeta(idx, dir)}
+                  onAlternarCheck={() => alternarCheck(idx)}
+                  onAdicionar={() => inserirApos(idx)}
+                  onMenuAbrir={() => abrirMenu(idx)}
+                  onEscolherOpcao={escolherOpcao}
+                  onMenuNavegar={navegarMenu}
+                  onMenuConfirmar={confirmarMenu}
+                  onMenuFechar={() => setMenu(null)}
+                  onIniciarArrasto={() => setArrastandoId(bloco.id)}
+                  onFimArrasto={() => {
+                    setArrastandoId(null)
+                    setSobre(null)
+                  }}
+                  onArrastarSobre={(i) => setSobre(i)}
+                  onSoltar={soltar}
+                />
+              )
+            })}
 
-          <button type="button" className="add-final" onClick={() => inserirApos(blocos.length - 1)}>
-            <span aria-hidden="true">+</span>
-            <span>Novo bloco</span>
-          </button>
-        </div>
+            <button type="button" className="add-final" onClick={() => inserirApos(blocos.length - 1)}>
+              <span aria-hidden="true">+</span>
+              <span>Novo bloco</span>
+            </button>
+          </div>
+        )
       ) : (
         <div key={id} className="pagina-conteudo-tipo">
           {tipoAtual === 'valor' && <ValorView pagina={paginaDb} onAviso={onAviso} />}

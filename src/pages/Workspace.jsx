@@ -19,6 +19,7 @@ import {
   IconeProgresso,
 } from '../components/Icones'
 import ConfirmDialog from '../components/ConfirmDialog'
+import InformePopup from '../components/InformePopup'
 import SearchModal from '../components/SearchModal'
 import CreateNoteModal from '../components/CreateNoteModal'
 import Sidebar from '../components/Sidebar'
@@ -33,6 +34,11 @@ import ConquistaOverlay from '../components/ConquistaOverlay'
 import { diaDaPagina } from '../lib/datas'
 
 const MARCOS_SEQUENCIA = [3, 7, 30, 100]
+
+// Mantém a fila de informes sem repetir o mesmo aviso enquanto ele estiver aberto.
+function adicionarInforme(atuais, novo) {
+  return atuais.some((item) => item.chave === novo.chave) ? atuais : [...atuais, novo]
+}
 
 function sequenciaAtiva(paginas, hoje = chaveDia()) {
   const ativas = paginas.filter((pagina) => !pagina.lixeira)
@@ -69,6 +75,7 @@ export default function Workspace({ session, onLogout }) {
   const [buscaAberta, setBuscaAberta] = useState(false)
   const [notaEmCriacao, setNotaEmCriacao] = useState(null)
   const [aviso, setAviso] = useState('')
+  const [informes, setInformes] = useState([])
   const [movendoLixeira, setMovendoLixeira] = useState(false)
   const [tema, setTema] = useState(temaAtual)
   const [atualizacaoDisponivel, setAtualizacaoDisponivel] = useState(false)
@@ -78,6 +85,7 @@ export default function Workspace({ session, onLogout }) {
   const avisoTimer = useRef(null)
   const atividadeAnteriorRef = useRef(null)
   const marcosVerificadosRef = useRef(new Set())
+  const informesVistosRef = useRef(new Set())
 
   const { billing, carregando, erro, atualizar } = useBilling()
   useSync()
@@ -90,6 +98,34 @@ export default function Workspace({ session, onLogout }) {
   )
 
   useEffect(() => observarAtualizacao(setAtualizacaoDisponivel), [])
+
+  // Informes da plataforma aparecem em fila, um pop-up por vez.
+  useEffect(() => {
+    if (!atualizacaoDisponivel || informesVistosRef.current.has('atualizacao')) return
+    informesVistosRef.current.add('atualizacao')
+    setInformes((atuais) => adicionarInforme(atuais, {
+      chave: 'atualizacao',
+      tipo: 'atualizacao',
+      titulo: 'Atualização disponível',
+      mensagem: 'Uma nova versão da plataforma está pronta. Atualize agora para usar os recursos mais recentes.',
+    }))
+  }, [atualizacaoDisponivel])
+
+  useEffect(() => {
+    if (!billing || billing.assinatura?.planoEfetivo !== 'free') return
+    const chave = 'informe-plano-gratis-50'
+    if (localStorage.getItem(chave)) return
+    localStorage.setItem(chave, 'visto')
+    // O aviso de novidade entra na fila fora do ciclo síncrono do efeito.
+    queueMicrotask(() => {
+      setInformes((atuais) => adicionarInforme(atuais, {
+        chave,
+        tipo: 'novidade',
+        titulo: 'Plano Grátis com 50 páginas',
+        mensagem: 'Agora o plano Grátis permite até 50 páginas ativas. Organize mais projetos sem pagar nada.',
+      }))
+    })
+  }, [billing])
 
   useEffect(() => {
     if (!atividadeLocal) return
@@ -193,10 +229,30 @@ export default function Workspace({ session, onLogout }) {
     navegar(CAMINHOS.agenda)
   }
 
+  function limiteAtingido() {
+    if (limite == null) return false
+    const ativas = atividadeLocal?.paginas?.filter((pagina) => !pagina.lixeira).length ?? 0
+    return ativas >= limite
+  }
+
+  function informarLimiteDoPlano() {
+    setNotaEmCriacao(null)
+    setInformes((atuais) => adicionarInforme(atuais, {
+      chave: `limite-${limite}`,
+      tipo: 'limite',
+      titulo: 'Limite do plano Grátis',
+      mensagem: `Você chegou ao limite de ${limite} páginas ativas do plano Grátis. Assine o Pro para criar páginas ilimitadas.`,
+    }))
+  }
+
   async function novaPagina(parentId = '') {
     try {
       if (parentId && !(await db.paginas.get(parentId))) {
         throw new Error('A página onde esta nota seria criada não foi encontrada.')
+      }
+      if (limiteAtingido()) {
+        informarLimiteDoPlano()
+        return
       }
       setNotaEmCriacao({ parentId })
     } catch (error) {
@@ -206,14 +262,22 @@ export default function Workspace({ session, onLogout }) {
 
   async function salvarNovaPagina(dados) {
     const { parentId } = notaEmCriacao
-    const id = await criarPagina({
-      ...dados,
-      parentId,
-      limite,
-    })
-    setNotaEmCriacao(null)
-    fecharSidebarNaNavegacao()
-    navegar(caminhoPagina(id))
+    try {
+      const id = await criarPagina({
+        ...dados,
+        parentId,
+        limite,
+      })
+      setNotaEmCriacao(null)
+      fecharSidebarNaNavegacao()
+      navegar(caminhoPagina(id))
+    } catch (error) {
+      if (error?.message?.includes('limite de páginas')) {
+        informarLimiteDoPlano()
+        return
+      }
+      throw error
+    }
   }
 
   const propsPorPagina = {
@@ -281,6 +345,27 @@ export default function Workspace({ session, onLogout }) {
   }
 
   const paginaAtual = trilha?.[trilha.length - 1]
+  const informe = informes[0] ?? null
+
+  function fecharInforme() {
+    setInformes((atuais) => atuais.slice(1))
+  }
+
+  const acaoDoInforme = informe?.tipo === 'atualizacao'
+    ? {
+        rotulo: aplicandoAtualizacao ? 'Atualizando...' : 'Atualizar agora',
+        desabilitado: aplicandoAtualizacao,
+        onClick: atualizarApp,
+      }
+    : informe?.tipo === 'limite'
+      ? {
+          rotulo: 'Ver planos',
+          onClick: () => {
+            fecharInforme()
+            navegar(CAMINHOS.planos)
+          },
+        }
+      : null
 
   return (
     <div className={`workspace ${sidebarAberta ? 'sidebar-aberta' : 'sidebar-fecha'}`}>
@@ -408,14 +493,6 @@ export default function Workspace({ session, onLogout }) {
         </header>
 
         <main className="conteudo">
-          {atualizacaoDisponivel && (
-            <div className="update-notice" role="status">
-              <span>Uma atualização do app está disponível.</span>
-              <button type="button" className="button-link" onClick={atualizarApp} disabled={aplicandoAtualizacao}>
-                {aplicandoAtualizacao ? 'Atualizando...' : 'Atualizar agora'}
-              </button>
-            </div>
-          )}
           {(() => {
             const entradaAtual = Object.entries(ROTAS_APP).find(([caminho]) => rotaAtiva === caminho)
             if (!entradaAtual) return null
@@ -463,6 +540,8 @@ export default function Workspace({ session, onLogout }) {
         }}
         onCancelar={() => setMovendoLixeira(false)}
       />
+
+      <InformePopup informe={informe} acao={acaoDoInforme} onFechar={fecharInforme} />
 
       {aviso && (
         <div className="toast" role="status">

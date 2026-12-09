@@ -1,4 +1,4 @@
-export const LIMITE_PAGINAS_GRATIS = 20
+export const LIMITE_PAGINAS_GRATIS = 50
 
 export const PLANOS = [
   {

@@ -128,3 +128,21 @@ export function IconeInicio() {
     </svg>
   )
 }
+
+export function IconeAtualizar() {
+  return (
+    <svg {...traco}>
+      <path d="M20 12a8 8 0 1 1-2.3-5.6" />
+      <path d="M20 4.5V9h-4.5" />
+    </svg>
+  )
+}
+
+export function IconeNovidade() {
+  return (
+    <svg {...traco}>
+      <path d="m12 3.5 1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z" />
+      <path d="m18.5 15.5.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" />
+    </svg>
+  )
+}

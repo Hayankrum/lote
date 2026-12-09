@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import PageListItem from '../components/PageListItem'
+import AfazeresLista from '../components/AfazeresLista'
 import { db } from '../data/db'
 import { paginaOcupaDia, rotuloDia } from '../lib/datas'
 
@@ -24,12 +24,11 @@ export default function DiaPage({ dia, onAbrirPagina, onIrInicio }) {
 
       {notas.length ? (
         <section className="home-secao">
-          <h2>Posts deste dia</h2>
-          <ul className="home-lista">
-            {notas.map((pagina) => (
-              <PageListItem key={pagina.id} pagina={pagina} onAbrir={onAbrirPagina} somenteTipo />
-            ))}
-          </ul>
+          <AfazeresLista
+            paginas={notas}
+            onAbrir={onAbrirPagina}
+            cabecalho={<h2>Posts deste dia</h2>}
+          />
         </section>
       ) : (
         <div className="home-vazio-conteudo">
