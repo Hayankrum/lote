@@ -17,7 +17,7 @@ Aplicativo estilo **Notion** para criar páginas com blocos de conteúdo: títul
 - **Login**, **planos** (Stripe) e **sincronização** entre dispositivos, com edição local offline e envio das alterações quando a conexão voltar.
 - **PWA offline-first**: os arquivos do app são pré-armazenados na instalação; após entrar online e sincronizar a conta uma vez, páginas e alterações ficam no banco local. As telas e consultas locais são aquecidas ao abrir o app para evitar carregamentos ao navegar.
 - **Ajustes** mostra o uso e o espaço disponível estimados pelo navegador, informa se o armazenamento persistente foi concedido, permite solicitar essa proteção e mostra o estado da sincronização e novas versões do app. A proteção reduz a remoção automática, mas não substitui a sincronização nem protege contra limpeza manual ou perda do aparelho.
-- **Apresentação de boas-vindas** em tela cheia no primeiro acesso de cada usuário, com recursos, tipos de post e um guia de três passos; a dispensa fica salva no navegador (`nova-apresentacao-<id>`).
+- **Apresentação de boas-vindas** em tela cheia no primeiro acesso de cada usuário, em slides com botões **Anterior/Próximo** (e setas do teclado), mostrando recursos, tipos de post e um guia de três passos; a dispensa fica salva no navegador (`nova-apresentacao-<id>`).
 - **Conquistas em tela cheia** celebram sequências de 3, 7, 30 e 100 dias ativos.
 - **Informes da plataforma** em um pop-up quadrado com ícone: atualizações do app, novidades e limite do plano, sempre com uma ação rápida (atualizar, ver planos ou dispensar).
 
