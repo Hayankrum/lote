@@ -992,16 +992,25 @@ kbd {
   cursor: pointer;
 }
 .nota-calendario-grade .agenda-celula.is-selecionada {
-  background: var(--bg-cinza);
-  color: var(--texto);
+  background: var(--azul-suave);
+  color: var(--azul);
   font-weight: 700;
-  box-shadow: inset 0 0 0 2px var(--borda-forte);
+  box-shadow: inset 0 0 0 2px var(--azul);
 }
 .nota-calendario-grade .agenda-celula.is-selecionada.is-hoje {
   box-shadow: inset 0 0 0 2px var(--azul);
 }
+.nota-calendario-grade .agenda-celula.is-ocorrencia {
+  background: var(--bg-cinza);
+  color: var(--texto);
+  box-shadow: inset 0 0 0 1px var(--borda-forte);
+}
+.nota-calendario-grade .agenda-celula.is-ocorrencia.is-hoje {
+  box-shadow: inset 0 0 0 1px var(--borda-forte), inset 0 0 0 2px var(--azul);
+}
+.nota-calendario-grade .agenda-celula.is-selecionada .agenda-status-linha { background: var(--azul); }
+.nota-calendario-grade .agenda-celula.is-ocorrencia .agenda-status-linha { background: var(--texto-suave); }
 .nota-calendario-grade .agenda-dia-numero { position: relative; z-index: 1; }
-.nota-calendario-grade .agenda-status-linha { background: var(--azul); }
 .nota-selecao-resumo { margin-top: 10px; color: var(--texto-suave); font-size: 12px; }
 .nota-repeticao { display: flex; flex-direction: column; gap: 14px; }
 .nota-repeticao-frequencia { display: flex; align-items: center; gap: 8px; font-size: 14px; }

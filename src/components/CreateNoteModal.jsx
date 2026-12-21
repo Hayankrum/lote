@@ -142,7 +142,12 @@ export default function CreateNoteModal({ onFechar, onConfirmar, paginaInicial }
 
   function alternarDiaRepeticao(dia) {
     if (frequencia === 'semanal') {
-      alternarDia(dia)
+      const diaSemana = new Date(`${dia}T12:00:00`).getDay()
+      setDiasSelecionados((atuais) => {
+        const jaTem = atuais.some((item) => new Date(`${item}T12:00:00`).getDay() === diaSemana)
+        if (jaTem) return atuais.filter((item) => new Date(`${item}T12:00:00`).getDay() !== diaSemana)
+        return [...atuais, dia].sort()
+      })
       return
     }
     // Para diária/mensal/anual a seleção define o dia de referência.
@@ -488,7 +493,8 @@ export default function CreateNoteModal({ onFechar, onConfirmar, paginaInicial }
                           className={[
                             'agenda-celula',
                             'nv0',
-                            selecionado || ocorrencia ? 'is-selecionada' : '',
+                            selecionado ? 'is-selecionada' : '',
+                            ocorrencia ? 'is-ocorrencia' : '',
                             dia === hoje ? 'is-hoje' : '',
                           ].filter(Boolean).join(' ')}
                           aria-pressed={selecionado}
