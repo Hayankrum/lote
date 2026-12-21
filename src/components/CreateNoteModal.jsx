@@ -65,6 +65,7 @@ export default function CreateNoteModal({ onFechar, onConfirmar, paginaInicial }
   const [diaInicioSemana, setDiaInicioSemana] = useState(inicioSemana)
   const [frequencia, setFrequencia] = useState(paginaInicial?.repeticao?.frequencia ?? 'semanal')
   const [intervalo, setIntervalo] = useState(paginaInicial?.repeticao?.intervalo ?? 1)
+  const intervaloNum = Math.max(1, Math.min(99, Math.floor(Number(intervalo) || 1)))
   const [dataFimRepeticao, setDataFimRepeticao] = useState(paginaInicial?.repeticao?.ate ?? '')
   const [dataPersonalizada, setDataPersonalizada] = useState(paginaInicial ? dataInicial : '')
   const [dataFimPeriodo, setDataFimPeriodo] = useState(paginaInicial?.dataFim ?? '')
@@ -111,10 +112,10 @@ export default function CreateNoteModal({ onFechar, onConfirmar, paginaInicial }
     if (inicio > fim) return new Set()
     return new Set(diasAgendados({
       dataInicio: inicioRepeticao,
-      criadaEm: Date.now(),
-      repeticao: { frequencia, intervalo, ate: dataFimRepeticao || undefined, diasSemana: diasSemanaDeSelecao(diasSelecionados) },
+      criadaEm: 0,
+      repeticao: { frequencia, intervalo: intervaloNum, ate: dataFimRepeticao || undefined, diasSemana: diasSemanaDeSelecao(diasSelecionados) },
     }, inicio, fim))
-  }, [quando, frequencia, intervalo, dataFimRepeticao, diasSelecionados, mesCalendario])
+  }, [quando, frequencia, intervaloNum, dataFimRepeticao, diasSelecionados, mesCalendario])
 
   useEffect(() => {
     function aoTeclar(evento) {
@@ -162,6 +163,10 @@ export default function CreateNoteModal({ onFechar, onConfirmar, paginaInicial }
       setErro('O horário final precisa ser posterior ao horário inicial.')
       return
     }
+    if (quando === 'repetir' && intervaloNum < 1) {
+      setErro('O intervalo de repetição precisa ser pelo menos 1.')
+      return
+    }
     if (quando === 'repetir' && !dataFimRepeticao) {
       setErro('Informe uma data de término para a repetição.')
       return
@@ -188,7 +193,7 @@ export default function CreateNoteModal({ onFechar, onConfirmar, paginaInicial }
           dataFim: quando === 'data' ? dataFimPeriodo || null : null,
           diasSelecionados: quando === 'dias' ? diasSelecionados : null,
           repeticao: quando === 'repetir'
-            ? { frequencia, intervalo, ate: dataFimRepeticao, diasSemana: diasSemanaDeSelecao(diasSelecionados) }
+            ? { frequencia, intervalo: intervaloNum, ate: dataFimRepeticao, diasSemana: diasSemanaDeSelecao(diasSelecionados) }
             : null,
           horaInicio,
           horaFim,
@@ -214,7 +219,7 @@ export default function CreateNoteModal({ onFechar, onConfirmar, paginaInicial }
       ...(quando === 'dias' ? { diasSelecionados } : {}),
       ...(dataInicio ? { dataInicio } : {}),
       ...(quando === 'repetir'
-        ? { repeticao: { frequencia, intervalo, ate: dataFimRepeticao, diasSemana: diasSemanaDeSelecao(diasSelecionados) } }
+        ? { repeticao: { frequencia, intervalo: intervaloNum, ate: dataFimRepeticao, diasSemana: diasSemanaDeSelecao(diasSelecionados) } }
         : {}),
     }
     try {
@@ -325,7 +330,6 @@ export default function CreateNoteModal({ onFechar, onConfirmar, paginaInicial }
                     )}
                   </div>
                   <input
-                    autoFocus
                     className="nota-titulo-input"
                     maxLength={400}
                     value={titulo}
@@ -513,9 +517,22 @@ export default function CreateNoteModal({ onFechar, onConfirmar, paginaInicial }
                     type="number"
                     min="1"
                     max="99"
+                    inputMode="numeric"
                     value={intervalo}
                     aria-label="Intervalo de repetição"
-                    onChange={(evento) => setIntervalo(Math.max(1, Number(evento.target.value) || 1))}
+                    onChange={(evento) => {
+                      const valor = evento.target.value
+                      if (valor === '') {
+                        setIntervalo('')
+                        return
+                      }
+                      const numero = Math.floor(Number(valor))
+                      if (!Number.isFinite(numero)) return
+                      setIntervalo(String(Math.max(1, Math.min(99, numero))))
+                    }}
+                    onBlur={() => {
+                      if (intervalo === '' || Number(intervalo) < 1) setIntervalo(1)
+                    }}
                   />
                   <select
                     value={frequencia}
@@ -526,10 +543,10 @@ export default function CreateNoteModal({ onFechar, onConfirmar, paginaInicial }
                     }}
                     aria-label="Frequência"
                   >
-                    <option value="diaria">{intervalo === 1 ? 'dia' : 'dias'}</option>
-                    <option value="semanal">{intervalo === 1 ? 'semana' : 'semanas'}</option>
-                    <option value="mensal">{intervalo === 1 ? 'mês' : 'meses'}</option>
-                    <option value="anual">{intervalo === 1 ? 'ano' : 'anos'}</option>
+                    <option value="diaria">{intervaloNum === 1 ? 'dia' : 'dias'}</option>
+                    <option value="semanal">{intervaloNum === 1 ? 'semana' : 'semanas'}</option>
+                    <option value="mensal">{intervaloNum === 1 ? 'mês' : 'meses'}</option>
+                    <option value="anual">{intervaloNum === 1 ? 'ano' : 'anos'}</option>
                   </select>
                 </label>
                 <p className="nota-repeticao-dica">
