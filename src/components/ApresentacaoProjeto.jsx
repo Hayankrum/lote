@@ -5,7 +5,7 @@ import { ORDEM_TIPOS, TIPOS_POST } from '../lib/tipos'
 const EXTRAS = [
   { titulo: 'Home em lista ou quadros', icone: <IconeInicio /> },
   { titulo: 'Agenda e histórico', icone: <IconeAgenda /> },
-  { titulo: 'Progresso e sequência', icone: <IconeProgresso /> },
+  { titulo: 'Progresso e dias ativos', icone: <IconeProgresso /> },
   { titulo: 'Offline com sincronização', icone: <IconeAtualizar /> },
 ]
 

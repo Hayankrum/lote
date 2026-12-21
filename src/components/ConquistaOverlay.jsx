@@ -22,11 +22,11 @@ export default function ConquistaOverlay({ dias, previa = false, onFechar }) {
         <p className="conquista-selo">{previa ? 'Prévia da conquista' : 'Conquista desbloqueada'}</p>
         <div className="conquista-conteudo">
           <span className="conquista-icone" aria-hidden="true">🔥</span>
-          <h2 id="conquista-titulo">{dias} dias de sequência!</h2>
+          <h2 id="conquista-titulo">{dias} dias ativos!</h2>
           <p id="conquista-descricao">
             {previa
-              ? 'Este é um exemplo de comemoração. A prévia não altera sua sequência.'
-              : 'Você está mantendo o ritmo. Continue assim!'}
+              ? 'Este é um exemplo de comemoração. A prévia não altera seu progresso.'
+              : 'Você segue registrando sua atividade. Continue assim!'}
           </p>
         </div>
         <footer className="conquista-acoes">

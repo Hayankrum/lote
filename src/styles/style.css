@@ -980,8 +980,7 @@ kbd {
 .nota-modal-acoes-largas .btn-secundario {
   border: 1px solid var(--borda-forte);
 }
-.nota-calendario,
-.nota-repeticao {
+.nota-calendario {
   padding: 14px;
   border: 1px solid var(--borda);
   border-radius: 10px;

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import EmojiPicker from './EmojiPicker'
-import { chaveDia } from '../lib/datas'
+import { chaveDia, diasAgendados } from '../lib/datas'
 import { aoAlterarInicioSemana, inicioSemana } from '../services/calendario'
 import { ORDEM_TIPOS, TIPOS_POST, tipoDaPagina } from '../lib/tipos'
 import { CATEGORIAS_GASTOS } from '../lib/gastos'
@@ -28,6 +28,26 @@ function rotuloData(data) {
   return new Date(`${data}T12:00:00`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })
 }
 
+function diasSemanaDeSelecao(dias) {
+  return [...new Set(dias.map((dia) => new Date(`${dia}T12:00:00`).getDay()))].sort((a, b) => a - b)
+}
+
+function datasBaseRepeticao(paginaInicial, dataInicial) {
+  if (Array.isArray(paginaInicial?.diasSelecionados)) return paginaInicial.diasSelecionados
+  const repeticao = paginaInicial?.repeticao
+  if (!repeticao) return []
+  const inicio = dataInicial
+  if (repeticao.frequencia === 'semanal' && Array.isArray(repeticao.diasSemana) && repeticao.diasSemana.length) {
+    const [ano, mes, dia] = inicio.split('-').map(Number)
+    const base = new Date(ano, mes - 1, dia)
+    const domingo = new Date(ano, mes - 1, dia - base.getDay())
+    return repeticao.diasSemana
+      .map((diaSemana) => chaveData(new Date(domingo.getFullYear(), domingo.getMonth(), domingo.getDate() + diaSemana)))
+      .sort()
+  }
+  return [inicio]
+}
+
 export default function CreateNoteModal({ onFechar, onConfirmar, paginaInicial }) {
   const hoje = chaveDia()
   const dataInicial = paginaInicial?.dataInicio
@@ -40,8 +60,8 @@ export default function CreateNoteModal({ onFechar, onConfirmar, paginaInicial }
   const [quando, setQuando] = useState(
     paginaInicial?.repeticao ? 'repetir' : Array.isArray(paginaInicial?.diasSelecionados) ? 'dias' : paginaInicial ? 'data' : 'hoje'
   )
-  const [diasSelecionados, setDiasSelecionados] = useState(paginaInicial?.diasSelecionados ?? [])
-  const [mesCalendario, setMesCalendario] = useState(paginaInicial?.diasSelecionados?.[0] ?? dataInicial)
+  const [diasSelecionados, setDiasSelecionados] = useState(() => datasBaseRepeticao(paginaInicial, dataInicial))
+  const [mesCalendario, setMesCalendario] = useState(() => (datasBaseRepeticao(paginaInicial, dataInicial)[0] ?? dataInicial))
   const [diaInicioSemana, setDiaInicioSemana] = useState(inicioSemana)
   const [frequencia, setFrequencia] = useState(paginaInicial?.repeticao?.frequencia ?? 'semanal')
   const [intervalo, setIntervalo] = useState(paginaInicial?.repeticao?.intervalo ?? 1)
@@ -50,7 +70,6 @@ export default function CreateNoteModal({ onFechar, onConfirmar, paginaInicial }
   const [dataFimPeriodo, setDataFimPeriodo] = useState(paginaInicial?.dataFim ?? '')
   const [horaInicio, setHoraInicio] = useState(paginaInicial?.horaInicio ?? '')
   const [horaFim, setHoraFim] = useState(paginaInicial?.horaFim ?? '')
-  const [descricao, setDescricao] = useState('')
   const [pickerAberto, setPickerAberto] = useState(false)
   const [erro, setErro] = useState('')
   const [salvando, setSalvando] = useState(false)
@@ -80,6 +99,23 @@ export default function CreateNoteModal({ onFechar, onConfirmar, paginaInicial }
     [diaInicioSemana]
   )
 
+  // Prévia visual da repetição no mês exibido (mesma regra usada pela Agenda).
+  const diasRepeticaoNoMes = useMemo(() => {
+    if (quando !== 'repetir' || !frequencia || !diasSelecionados.length) return new Set()
+    const [ano, mes] = mesCalendario.split('-').map(Number)
+    const inicioMes = chaveData(new Date(ano, mes - 1, 1))
+    const fimMes = chaveData(new Date(ano, mes, 0))
+    const inicioRepeticao = diasSelecionados[0]
+    const inicio = inicioMes > inicioRepeticao ? inicioMes : inicioRepeticao
+    const fim = dataFimRepeticao && dataFimRepeticao < fimMes ? dataFimRepeticao : fimMes
+    if (inicio > fim) return new Set()
+    return new Set(diasAgendados({
+      dataInicio: inicioRepeticao,
+      criadaEm: Date.now(),
+      repeticao: { frequencia, intervalo, ate: dataFimRepeticao || undefined, diasSemana: diasSemanaDeSelecao(diasSelecionados) },
+    }, inicio, fim))
+  }, [quando, frequencia, intervalo, dataFimRepeticao, diasSelecionados, mesCalendario])
+
   useEffect(() => {
     function aoTeclar(evento) {
       if (evento.key !== 'Escape' || salvando) return
@@ -103,14 +139,23 @@ export default function CreateNoteModal({ onFechar, onConfirmar, paginaInicial }
     )
   }
 
-  async function enviar(evento) {
-    evento.preventDefault()
-    if (!paginaInicial && !titulo.trim()) {
-      setErro('Informe um título para o post.')
+  function alternarDiaRepeticao(dia) {
+    if (frequencia === 'semanal') {
+      alternarDia(dia)
       return
     }
+    // Para diária/mensal/anual a seleção define o dia de referência.
+    setDiasSelecionados((atuais) => (atuais.length === 1 && atuais[0] === dia ? [] : [dia]))
+  }
+
+  async function enviar(evento) {
+    evento.preventDefault()
     if (quando === 'dias' && !diasSelecionados.length) {
       setErro('Selecione pelo menos um dia no calendário.')
+      return
+    }
+    if (quando === 'repetir' && !diasSelecionados.length) {
+      setErro('Selecione os dias que devem se repetir no calendário.')
       return
     }
     if (horaInicio && horaFim && horaFim < horaInicio) {
@@ -121,7 +166,7 @@ export default function CreateNoteModal({ onFechar, onConfirmar, paginaInicial }
       setErro('Informe uma data de término para a repetição.')
       return
     }
-    if (quando === 'repetir' && dataFimRepeticao < (dataPersonalizada || hoje)) {
+    if (quando === 'repetir' && dataFimRepeticao < diasSelecionados[0]) {
       setErro('A data final da repetição precisa ser posterior ao início.')
       return
     }
@@ -139,11 +184,11 @@ export default function CreateNoteModal({ onFechar, onConfirmar, paginaInicial }
     if (paginaInicial) {
       try {
         await onConfirmar({
-          dataInicio: quando === 'dias' ? diasSelecionados[0] : quando === 'hoje' ? hoje : dataPersonalizada || hoje,
+          dataInicio: quando === 'dias' || quando === 'repetir' ? diasSelecionados[0] : quando === 'hoje' ? hoje : dataPersonalizada || hoje,
           dataFim: quando === 'data' ? dataFimPeriodo || null : null,
           diasSelecionados: quando === 'dias' ? diasSelecionados : null,
           repeticao: quando === 'repetir'
-            ? { frequencia, intervalo, ate: dataFimRepeticao }
+            ? { frequencia, intervalo, ate: dataFimRepeticao, diasSemana: diasSemanaDeSelecao(diasSelecionados) }
             : null,
           horaInicio,
           horaFim,
@@ -155,21 +200,21 @@ export default function CreateNoteModal({ onFechar, onConfirmar, paginaInicial }
       return
     }
 
-    const dataInicio = quando === 'dias'
+    const dataInicio = quando === 'dias' || quando === 'repetir'
       ? diasSelecionados[0]
       : quando === 'hoje' ? hoje : dataPersonalizada || hoje
+    const tituloFinal = titulo.trim() || TIPOS_POST[tipo]?.rotulo || 'Nota'
     const dados = {
       tipo,
-      titulo: titulo.trim(),
+      titulo: tituloFinal,
       icone,
-      descricao,
       categoria,
       horaInicio,
       horaFim,
       ...(quando === 'dias' ? { diasSelecionados } : {}),
       ...(dataInicio ? { dataInicio } : {}),
       ...(quando === 'repetir'
-        ? { repeticao: { frequencia, intervalo, ate: dataFimRepeticao } }
+        ? { repeticao: { frequencia, intervalo, ate: dataFimRepeticao, diasSemana: diasSemanaDeSelecao(diasSelecionados) } }
         : {}),
     }
     try {
@@ -281,12 +326,11 @@ export default function CreateNoteModal({ onFechar, onConfirmar, paginaInicial }
                   </div>
                   <input
                     autoFocus
-                    required
                     className="nota-titulo-input"
                     maxLength={400}
                     value={titulo}
                     placeholder={PLACEHOLDER_TIPO[tipo] ?? 'O que vai acontecer?'}
-                    aria-label="Título"
+                    aria-label="Título (opcional)"
                     onChange={(evento) => setTitulo(evento.target.value)}
                   />
                 </div>
@@ -412,6 +456,57 @@ export default function CreateNoteModal({ onFechar, onConfirmar, paginaInicial }
 
             {quando === 'repetir' && (
               <div className="nota-repeticao">
+                <div className="nota-calendario">
+                  <header className="agenda-nav">
+                    <button type="button" className="icon-btn" aria-label="Mês anterior" onClick={() => setMesCalendario(chaveData(dataDoMes(mesCalendario, -1)))}>‹</button>
+                    <strong className="agenda-mes">{mesRotulo}</strong>
+                    <button type="button" className="icon-btn" aria-label="Próximo mês" onClick={() => setMesCalendario(chaveData(dataDoMes(mesCalendario, 1)))}>›</button>
+                  </header>
+                  <div className="agenda-dias-semana" aria-hidden="true">
+                    {ordemDias.map((dia) => <span key={dia}>{NOMES_DIAS_CURTOS[dia]}</span>)}
+                  </div>
+                  <div className="agenda-grade nota-calendario-grade">
+                    {celulasCalendario.map((celula, indice) => {
+                      const dia = chaveData(celula.data)
+                      if (celula.fora) {
+                        return (
+                          <span key={`fora-${indice}`} className="agenda-celula is-fora" aria-hidden="true">
+                            <span className="agenda-dia-numero">{celula.data.getDate()}</span>
+                          </span>
+                        )
+                      }
+                      const selecionado = diasSelecionados.includes(dia)
+                      const ocorrencia = !selecionado && diasRepeticaoNoMes.has(dia)
+                      return (
+                        <button
+                          type="button"
+                          key={dia}
+                          className={[
+                            'agenda-celula',
+                            'nv0',
+                            selecionado || ocorrencia ? 'is-selecionada' : '',
+                            dia === hoje ? 'is-hoje' : '',
+                          ].filter(Boolean).join(' ')}
+                          aria-pressed={selecionado}
+                          aria-label={`${new Date(`${dia}T12:00:00`).toLocaleDateString('pt-BR', { dateStyle: 'full' })}${selecionado ? ', dia base selecionado' : ocorrencia ? ', dia gerado pela repetição' : ''}`}
+                          onClick={() => alternarDiaRepeticao(dia)}
+                        >
+                          <span className="agenda-dia-numero">{celula.data.getDate()}</span>
+                          {(selecionado || ocorrencia) && (
+                            <span className="agenda-status-linha" aria-hidden="true">
+                              <span className="is-pendente" />
+                            </span>
+                          )}
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <p className="nota-selecao-resumo">
+                    {diasSelecionados.length
+                      ? `${diasSelecionados.length} ${diasSelecionados.length === 1 ? 'dia base selecionado' : 'dias base selecionados'}${frequencia === 'semanal' ? ` (${diasSemanaDeSelecao(diasSelecionados).map((d) => NOMES_DIAS_CURTOS[d]).join(', ')})` : ''}.`
+                      : 'Selecione no calendário os dias que devem se repetir.'}
+                  </p>
+                </div>
                 <label className="nota-repeticao-frequencia">
                   Repetir a cada
                   <input
@@ -422,20 +517,32 @@ export default function CreateNoteModal({ onFechar, onConfirmar, paginaInicial }
                     aria-label="Intervalo de repetição"
                     onChange={(evento) => setIntervalo(Math.max(1, Number(evento.target.value) || 1))}
                   />
-                  <select value={frequencia} onChange={(evento) => setFrequencia(evento.target.value)} aria-label="Frequência">
+                  <select
+                    value={frequencia}
+                    onChange={(evento) => {
+                      const nova = evento.target.value
+                      setFrequencia(nova)
+                      if (nova !== 'semanal') setDiasSelecionados((atuais) => atuais.slice(0, 1))
+                    }}
+                    aria-label="Frequência"
+                  >
                     <option value="diaria">{intervalo === 1 ? 'dia' : 'dias'}</option>
                     <option value="semanal">{intervalo === 1 ? 'semana' : 'semanas'}</option>
                     <option value="mensal">{intervalo === 1 ? 'mês' : 'meses'}</option>
                     <option value="anual">{intervalo === 1 ? 'ano' : 'anos'}</option>
                   </select>
                 </label>
-                <p className="nota-repeticao-dica">A repetição usa a data de início como referência.</p>
+                <p className="nota-repeticao-dica">
+                  {frequencia === 'semanal'
+                    ? 'Os dias da semana selecionados serão repetidos na frequência escolhida. Os dias marcados no calendário mostram a prévia.'
+                    : 'O dia selecionado é a referência da repetição. Os dias marcados no calendário mostram a prévia.'}
+                </p>
                 <label className="campo">
                   Data de término
                   <input
                     type="date"
                     required
-                    min={dataPersonalizada || hoje}
+                    min={diasSelecionados[0] || hoje}
                     value={dataFimRepeticao}
                     onChange={(evento) => setDataFimRepeticao(evento.target.value)}
                   />
@@ -445,33 +552,10 @@ export default function CreateNoteModal({ onFechar, onConfirmar, paginaInicial }
 
             <details className="nota-detalhes" open={Boolean(paginaInicial)}>
               <summary>
-                {paginaInicial ? 'Horário' : tipo === 'nota' ? 'Descrição, data e horário' : 'Data e horário'}
+                {paginaInicial || quando === 'repetir' ? 'Horário' : 'Data e horário'}
                 {!paginaInicial && <span>Opcional</span>}
               </summary>
               <div className="nota-detalhes-conteudo">
-                {quando === 'repetir' && (
-                  <label className="campo">
-                    Data de início (opcional)
-                    <input
-                      type="date"
-                      value={dataPersonalizada}
-                      onChange={(evento) => setDataPersonalizada(evento.target.value)}
-                    />
-                    <small>Se deixar em branco, será usada a data de criação da nota.</small>
-                  </label>
-                )}
-                {!paginaInicial && tipo === 'nota' && (
-                  <label className="campo">
-                    Descrição (opcional)
-                    <textarea
-                      rows={3}
-                      maxLength={10000}
-                      value={descricao}
-                      placeholder="Adicione mais detalhes..."
-                      onChange={(evento) => setDescricao(evento.target.value)}
-                    />
-                  </label>
-                )}
                 <div className="nota-campos-grade">
                   <label className="campo">
                     Horário inicial

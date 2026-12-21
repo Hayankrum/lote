@@ -28,13 +28,9 @@ function diasProximosSete(primeiroDia) {
 }
 
 function sequenciaAtual(diasAtivos, hoje) {
-  let deslocamento = diasAtivos.has(hoje) ? 0 : 1
-  if (!diasAtivos.has(diaAtras(hoje, deslocamento))) return 0
-
   let total = 0
-  while (diasAtivos.has(diaAtras(hoje, deslocamento))) {
-    total += 1
-    deslocamento += 1
+  for (const dia of diasAtivos) {
+    if (dia <= hoje) total += 1
   }
   return total
 }
@@ -157,9 +153,9 @@ export default function ProgressPage({ dia: diaSelecionado, onAbrirDia }) {
           {progresso.atual.tarefas > 0 && <span className="progresso-cartao-ajuda">{percentualTarefas}%</span>}
         </article>
         <article className="progresso-cartao">
-          <span className="progresso-cartao-rotulo">Sequência</span>
+          <span className="progresso-cartao-rotulo">Dias ativos</span>
           <strong>{progresso.sequencia}</strong>
-          <span className="progresso-cartao-ajuda">dias</span>
+          <span className="progresso-cartao-ajuda">no total</span>
         </article>
       </section>
 

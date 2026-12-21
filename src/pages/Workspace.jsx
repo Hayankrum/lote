@@ -44,17 +44,11 @@ function sequenciaAtiva(paginas, hoje = chaveDia()) {
   const ativas = paginas.filter((pagina) => !pagina.lixeira)
   const porId = new Map(ativas.map((pagina) => [pagina.id, pagina]))
   const diasAtivos = new Set(ativas.map((pagina) => diaDaPagina(pagina, porId)).filter(Boolean))
-  const [ano, mes, dia] = hoje.split('-').map(Number)
-  let deslocamento = diasAtivos.has(hoje) ? 0 : 1
   let total = 0
-
-  while (true) {
-    const data = new Date(ano, mes - 1, dia - deslocamento)
-    const chave = `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}-${String(data.getDate()).padStart(2, '0')}`
-    if (!diasAtivos.has(chave)) return total
-    total += 1
-    deslocamento += 1
+  for (const dia of diasAtivos) {
+    if (dia <= hoje) total += 1
   }
+  return total
 }
 
 export default function Workspace({ session, onLogout }) {

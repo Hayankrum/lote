@@ -36,7 +36,10 @@ function ehOcorrenciaRepetida(pagina, dia) {
     return diferenca % intervalo === 0
   }
   if (repeticao.frequencia === 'semanal') {
-    if (dataInicio.getDay() !== dataAlvo.getDay()) return false
+    const diasSemana = Array.isArray(repeticao.diasSemana) && repeticao.diasSemana.length
+      ? repeticao.diasSemana
+      : [dataInicio.getDay()]
+    if (!diasSemana.includes(dataAlvo.getDay())) return false
     const inicioSemana = new Date(anoInicio, mesInicio - 1, diaInicio - dataInicio.getDay())
     const alvoSemana = new Date(ano, mes - 1, diaDoMes - dataAlvo.getDay())
     const semanas = Math.round((alvoSemana - inicioSemana) / (7 * 86400000))
@@ -95,6 +98,8 @@ export function paginaOcupaDia(pagina, dia, paginasPorId) {
   return diaDaPagina(pagina, paginasPorId) === dia
 }
 
+const NOMES_DIAS_CURTOS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
+
 export function rotuloPeriodo(pagina) {
   if (Array.isArray(pagina?.diasSelecionados)) {
     const datas = [...pagina.diasSelecionados].sort()
@@ -115,7 +120,11 @@ export function rotuloPeriodo(pagina) {
     const repeticao = Number(pagina.repeticao.intervalo) > 1
       ? `A cada ${pagina.repeticao.intervalo} ${unidade.plural}`
       : unidade.frase
-    return pagina.repeticao.ate ? `${repeticao} até ${rotuloDia(pagina.repeticao.ate)}` : repeticao
+    const diasSemana = Array.isArray(pagina.repeticao.diasSemana) && pagina.repeticao.diasSemana.length
+      ? ` · ${pagina.repeticao.diasSemana.map((dia) => NOMES_DIAS_CURTOS[dia] ?? '').filter(Boolean).join(', ')}`
+      : ''
+    const base = `${repeticao}${diasSemana}`
+    return pagina.repeticao.ate ? `${base} até ${rotuloDia(pagina.repeticao.ate)}` : base
   }
   const inicio = pagina?.dataInicio ?? pagina?.dia
   if (!ehChaveDia(inicio)) return ''
