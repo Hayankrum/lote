@@ -208,7 +208,6 @@ export default function ProgressPage({ dia: diaSelecionado, onAbrirDia }) {
             return (
               <li className="progresso-tipo-linha" key={tipo}>
                 <span className="progresso-tipo-rotulo">
-                  <span className="progresso-tipo-icone" aria-hidden="true">{info.icone}</span>
                   <span className="progresso-tipo-nome">{info.rotulo}</span>
                 </span>
                 <span className="progresso-tipo-barra-area">

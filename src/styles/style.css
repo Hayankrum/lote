@@ -1392,7 +1392,6 @@ kbd {
   color: var(--texto-suave);
   font-size: 12px;
 }
-.progresso-tipo-icone { font-size: 14px; line-height: 1; }
 .progresso-tipo-nome {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1410,7 +1409,7 @@ kbd {
   display: block;
   height: 100%;
   border-radius: 0;
-  background: var(--verde);
+  background: var(--bg-hover-forte);
 }
 .progresso-tipo-total {
   flex: 0 0 26px;
